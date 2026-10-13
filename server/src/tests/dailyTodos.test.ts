@@ -35,14 +35,14 @@ async function testDailyTodos() {
   const unauthRes = await fetch(`${BASE_URL}/dates`);
   console.log(unauthRes.status === 401 ? '✅ [PASS] Unauthenticated request blocked (401)' : '❌ [FAIL] Unauthenticated request not blocked');
 
-  // 2. User A gets day tracker for yesterday (auto-creates)
+  // 2. User A views yesterday: read-only, no empty day is created
   const getYesterdayA = await fetch(`${BASE_URL}/day/${yesterdayStr}`, {
     headers: { Authorization: `Bearer ${tokenA}` },
   });
   const dataYesterdayA = await getYesterdayA.json();
-  console.log(getYesterdayA.status === 200 && dataYesterdayA.tracker?.date === yesterdayStr
-    ? `✅ [PASS] User A auto-created tracker for ${yesterdayStr}`
-    : '❌ [FAIL] Failed to auto-create tracker');
+  console.log(getYesterdayA.status === 200 && dataYesterdayA.tracker === null && dataYesterdayA.items.length === 0
+    ? `✅ [PASS] Viewing ${yesterdayStr} did not create an empty day`
+    : '❌ [FAIL] Viewing a day created a tracker');
 
   // 3. User A adds 3 tasks to yesterday (2 complete, 1 incomplete)
   const addTaskRes1 = await fetch(`${BASE_URL}/day/${yesterdayStr}/items`, {
@@ -69,6 +69,8 @@ async function testDailyTodos() {
   console.log(task1.id && task2.id && task3.id
     ? '✅ [PASS] User A added 3 tasks to yesterday'
     : '❌ [FAIL] Failed to add tasks');
+  // The day's tracker only exists once a task is added, so read it now.
+  const trackerA = (await (await fetch(`${BASE_URL}/day/${yesterdayStr}`, { headers: { Authorization: `Bearer ${tokenA}` } })).json()).tracker;
 
   // 4. User A marks task 1 and task 2 as completed
   await fetch(`${BASE_URL}/items/${task1.id}`, {
@@ -147,7 +149,7 @@ async function testDailyTodos() {
     headers: { Authorization: `Bearer ${tokenB}` },
   });
   const datesB = await datesBRes.json();
-  const foundAInB = datesB.some((d: any) => d.tracker_id === dataYesterdayA.tracker.id);
+  const foundAInB = datesB.some((d: any) => d.tracker_id === trackerA.id);
   console.log(!foundAInB
     ? '✅ [PASS] [PRIVACY] User B dates list contains ZERO entries from User A'
     : '❌ [FAIL] User B can see User A tracker in dates list!');
@@ -191,7 +193,7 @@ async function testDailyTodos() {
     : `❌ [FAIL] User A failed to delete own task: ${deleteSelfRes.status}`);
 
   // User B tries to delete User A's tracker by tracker ID (ID manipulation attack)
-  const hackDeleteTrackerRes = await fetch(`${BASE_URL}/trackers/${dataYesterdayA.tracker.id}`, {
+  const hackDeleteTrackerRes = await fetch(`${BASE_URL}/trackers/${trackerA.id}`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${tokenB}` },
   });
@@ -209,8 +211,8 @@ async function testDailyTodos() {
     : `❌ [FAIL] User A failed to delete tracker: ${deleteTrackerSelfRes.status}`);
 
   // Verify tracker and its tasks are completely removed from DB
-  const checkTracker = await query('SELECT id FROM daily_todo_trackers WHERE id = $1', [dataYesterdayA.tracker.id]);
-  const checkTasks = await query('SELECT id FROM daily_todo_items WHERE tracker_id = $1', [dataYesterdayA.tracker.id]);
+  const checkTracker = await query('SELECT id FROM daily_todo_trackers WHERE id = $1', [trackerA.id]);
+  const checkTasks = await query('SELECT id FROM daily_todo_items WHERE tracker_id = $1', [trackerA.id]);
   console.log(checkTracker.rows.length === 0 && checkTasks.rows.length === 0
     ? '✅ [PASS] Deleted tracker and all cascade tasks permanently purged from database'
     : '❌ [FAIL] Deleted tracker or tasks still found in DB');

@@ -32,9 +32,6 @@ export function generatePasswordResetToken(userId: string, email: string): strin
   return jwt.sign({ userId, email, purpose: 'password_reset' }, JWT_SECRET, { expiresIn: '1h' });
 }
 
-export function generateRefreshToken(userId: string): string {
-  return jwt.sign({ userId, type: 'refresh' }, JWT_SECRET, { expiresIn: '30d' });
-}
 
 /**
  * A session JWT in the query string leaks into logs, history and Referer headers,

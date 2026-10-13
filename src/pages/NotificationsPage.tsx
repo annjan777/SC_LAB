@@ -1,3 +1,4 @@
+import { NotificationIcon } from '../components/ui/NotificationIcon';
 import { useEffect, useState } from 'react';
 import { Bell, Check, Archive, Trash2, Filter, ExternalLink } from 'lucide-react';
 import { api } from '../lib/api';
@@ -177,54 +178,13 @@ export default function NotificationsPage() {
     return past.toLocaleDateString();
   };
 
-  const getNotificationIcon = (type: string) => {
-    const iconClass = 'text-2xl';
-    switch (type) {
-      case 'purchase_request_new':
-      case 'purchase_request_approved':
-      case 'purchase_request_rejected':
-      case 'purchase_request_ordered':
-      case 'purchase_request_in_transit':
-      case 'purchase_request_received':
-      case 'purchase_request_inventory':
-        return <span className={iconClass}>🛒</span>;
-      case 'leave_request_new':
-      case 'leave_request_approved':
-      case 'leave_request_rejected':
-        return <span className={iconClass}>📅</span>;
-      case 'work_assigned':
-      case 'work_comment':
-      case 'work_needs_attention':
-      case 'work_completed':
-        return <span className={iconClass}>💼</span>;
-      case 'problem_reported':
-        return <span className={iconClass}>⚠️</span>;
-      case 'support_requested':
-        return <span className={iconClass}>🆘</span>;
-      case 'progress_updated':
-        return <span className={iconClass}>📊</span>;
-      case 'inventory_return_due':
-      case 'inventory_return_overdue':
-        return <span className={iconClass}>⏰</span>;
-      case 'inventory_item_issued':
-      case 'inventory_item_assigned':
-        return <span className={iconClass}>📦</span>;
-      case 'inventory_request_approved':
-        return <span className={iconClass}>✅</span>;
-      case 'inventory_request_rejected':
-        return <span className={iconClass}>❌</span>;
-      case 'inventory_request_created':
-        return <span className={iconClass}>📝</span>;
-      default:
-        return <Bell className="w-6 h-6 text-gray-400" />;
-    }
-  };
 
   const totalPages = Math.ceil(totalCount / itemsPerPage);
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      <PageHeader title="Notifications" />
+      <PageHeader title="Notifications"
+        subtitle="Updates about your requests, work and lab activity." />
 
       <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800 transition-colors">
         <div className="border-b border-gray-200 dark:border-slate-800">
@@ -366,11 +326,11 @@ export default function NotificationsPage() {
                       className="mt-1.5 w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
                     />
                     <div className="flex-shrink-0 mt-1">
-                      {getNotificationIcon(notification.type)}
+                      <NotificationIcon type={notification.type} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex-1">
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-4">
+                        <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1">
                             <h3 className={`text-base font-semibold ${
                               !notification.is_read ? 'text-gray-900' : 'text-gray-700'
@@ -381,7 +341,7 @@ export default function NotificationsPage() {
                               <span className="flex-shrink-0 w-2 h-2 bg-blue-500 rounded-full"></span>
                             )}
                           </div>
-                          <p className="text-gray-600 mb-2">{notification.message}</p>
+                          <p className="text-sm text-gray-600 dark:text-slate-300 mb-2 break-words">{notification.message}</p>
                           <span className="text-sm text-gray-500">
                             {getTimeAgo(notification.created_at)}
                           </span>

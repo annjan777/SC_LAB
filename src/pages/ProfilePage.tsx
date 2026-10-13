@@ -406,7 +406,8 @@ export default function ProfilePage() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      <PageHeader title="My Profile" />
+      <PageHeader title="My Profile"
+        subtitle="Your personal, contact and expertise details." />
 
       {message && (
         <div
@@ -436,7 +437,7 @@ export default function ProfilePage() {
                   required
                   value={formData.full_name}
                   onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-                  className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field"
                 />
               </div>
 
@@ -446,7 +447,7 @@ export default function ProfilePage() {
                   type="text"
                   value={formData.roll_number}
                   onChange={(e) => setFormData({ ...formData, roll_number: e.target.value })}
-                  className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field"
                 />
               </div>
 
@@ -456,7 +457,7 @@ export default function ProfilePage() {
                   type="text"
                   value={formData.employee_id}
                   onChange={(e) => setFormData({ ...formData, employee_id: e.target.value })}
-                  className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field"
                 />
               </div>
 
@@ -466,7 +467,7 @@ export default function ProfilePage() {
                   type="date"
                   value={formData.date_of_birth}
                   onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })}
-                  className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field"
                 />
               </div>
 
@@ -475,7 +476,7 @@ export default function ProfilePage() {
                 <select
                   value={formData.gender}
                   onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-                  className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field"
                 >
                   <option value="">Select</option>
                   <option value="male">Male</option>
@@ -499,7 +500,7 @@ export default function ProfilePage() {
                     type="tel"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                   />
                 </div>
 
@@ -509,7 +510,7 @@ export default function ProfilePage() {
                     type="email"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                   />
                   {profile?.email && formData.email.trim().toLowerCase() !== String(profile.email).toLowerCase() && (
                     <input
@@ -529,7 +530,7 @@ export default function ProfilePage() {
                     type="text"
                     value={formData.address}
                     onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                   />
                 </div>
 
@@ -543,7 +544,7 @@ export default function ProfilePage() {
                     onChange={(e) =>
                       setFormData({ ...formData, emergency_contact_name: e.target.value })
                     }
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                   />
                 </div>
 
@@ -557,7 +558,7 @@ export default function ProfilePage() {
                     onChange={(e) =>
                       setFormData({ ...formData, emergency_contact_phone: e.target.value })
                     }
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                   />
                 </div>
               </div>
@@ -576,7 +577,7 @@ export default function ProfilePage() {
                     type="text"
                     value={formData.department}
                     onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                   />
                 </div>
 
@@ -590,7 +591,7 @@ export default function ProfilePage() {
                     onChange={(e) =>
                       setFormData({ ...formData, program_designation: e.target.value })
                     }
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                   />
                 </div>
 
@@ -600,7 +601,7 @@ export default function ProfilePage() {
                     type="text"
                     value={formData.supervisor}
                     onChange={(e) => setFormData({ ...formData, supervisor: e.target.value })}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                   />
                 </div>
 
@@ -610,7 +611,7 @@ export default function ProfilePage() {
                     type="date"
                     value={formData.joining_date}
                     onChange={(e) => setFormData({ ...formData, joining_date: e.target.value })}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                   />
                 </div>
 
@@ -620,7 +621,7 @@ export default function ProfilePage() {
                     type="date"
                     value={formData.tenure_ending_date}
                     onChange={(e) => setFormData({ ...formData, tenure_ending_date: e.target.value })}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                   />
                 </div>
               </div>
@@ -639,7 +640,7 @@ export default function ProfilePage() {
                     type="text"
                     value={formData.project_name}
                     onChange={(e) => setFormData({ ...formData, project_name: e.target.value })}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                     placeholder="Project Name"
                   />
                 </div>
@@ -650,7 +651,7 @@ export default function ProfilePage() {
                     type="text"
                     value={formData.project_code}
                     onChange={(e) => setFormData({ ...formData, project_code: e.target.value })}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                     placeholder="Project Code"
                   />
                 </div>
@@ -661,7 +662,7 @@ export default function ProfilePage() {
                     type="date"
                     value={formData.project_start_date}
                     onChange={(e) => handleProfileProjectDateChange('project_start_date', e.target.value)}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                   />
                 </div>
 
@@ -671,7 +672,7 @@ export default function ProfilePage() {
                     type="date"
                     value={formData.project_end_date}
                     onChange={(e) => handleProfileProjectDateChange('project_end_date', e.target.value)}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                   />
                 </div>
 
@@ -684,7 +685,7 @@ export default function ProfilePage() {
                     type="text"
                     value={formData.project_tenure}
                     onChange={(e) => setFormData({ ...formData, project_tenure: e.target.value })}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                     placeholder="e.g. 1 Year 6 Months"
                   />
                 </div>
@@ -695,7 +696,7 @@ export default function ProfilePage() {
                     type="text"
                     value={formData.project_pi_coordinator}
                     onChange={(e) => setFormData({ ...formData, project_pi_coordinator: e.target.value })}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                     placeholder="PI / Coordinator"
                   />
                 </div>
@@ -706,7 +707,7 @@ export default function ProfilePage() {
                     type="text"
                     value={formData.project_role_responsibility}
                     onChange={(e) => setFormData({ ...formData, project_role_responsibility: e.target.value })}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                     placeholder="Role or responsibilities in project"
                   />
                 </div>
@@ -717,7 +718,7 @@ export default function ProfilePage() {
                     type="date"
                     value={formData.staff_contract_start_date}
                     onChange={(e) => handleProfileContractDateChange('staff_contract_start_date', e.target.value)}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                   />
                 </div>
 
@@ -727,7 +728,7 @@ export default function ProfilePage() {
                     type="date"
                     value={formData.staff_contract_end_date}
                     onChange={(e) => handleProfileContractDateChange('staff_contract_end_date', e.target.value)}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                   />
                 </div>
 
@@ -740,7 +741,7 @@ export default function ProfilePage() {
                     type="text"
                     value={formData.contract_tenure}
                     onChange={(e) => setFormData({ ...formData, contract_tenure: e.target.value })}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                     placeholder="e.g. 1 Year"
                   />
                 </div>
@@ -751,7 +752,7 @@ export default function ProfilePage() {
                     type="text"
                     value={formData.reporting_manager}
                     onChange={(e) => setFormData({ ...formData, reporting_manager: e.target.value, supervisor: e.target.value })}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                     placeholder="Reporting Manager"
                   />
                 </div>
@@ -761,7 +762,7 @@ export default function ProfilePage() {
                   <select
                     value={formData.current_status}
                     onChange={(e) => setFormData({ ...formData, current_status: e.target.value })}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                   >
                     <option value="Active">Active</option>
                     <option value="On Leave">On Leave</option>
@@ -777,7 +778,7 @@ export default function ProfilePage() {
                   <select
                     value={formData.contract_status}
                     onChange={(e) => setFormData({ ...formData, contract_status: e.target.value })}
-                    className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                   >
                     <option value="Active">Active</option>
                     <option value="Under Review">Under Review</option>
@@ -794,7 +795,7 @@ export default function ProfilePage() {
                     rows={3}
                     value={formData.remarks_staff}
                     onChange={(e) => setFormData({ ...formData, remarks_staff: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                     placeholder="Staff remarks or notes..."
                   />
                 </div>
@@ -837,7 +838,7 @@ export default function ProfilePage() {
                   value={selectedSkill}
                   onChange={setSelectedSkill}
                   placeholder="Type skill name..."
-                  className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field"
                 />
               </div>
 
@@ -846,7 +847,7 @@ export default function ProfilePage() {
                 <select
                   value={proficiencyLevel}
                   onChange={(e) => setProficiencyLevel(e.target.value)}
-                  className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field"
                 >
                   <option value="beginner">Beginner</option>
                   <option value="intermediate">Intermediate</option>
@@ -907,7 +908,7 @@ export default function ProfilePage() {
                   value={selectedSoftware}
                   onChange={setSelectedSoftware}
                   placeholder="Type software name..."
-                  className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field"
                 />
               </div>
 
@@ -916,7 +917,7 @@ export default function ProfilePage() {
                 <select
                   value={softwareProficiency}
                   onChange={(e) => setSoftwareProficiency(e.target.value)}
-                  className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field"
                 >
                   <option value="beginner">Beginner</option>
                   <option value="intermediate">Intermediate</option>
@@ -977,7 +978,7 @@ export default function ProfilePage() {
                   value={selectedEquipment}
                   onChange={setSelectedEquipment}
                   placeholder="Type equipment name..."
-                  className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field"
                 />
               </div>
 
@@ -986,7 +987,7 @@ export default function ProfilePage() {
                 <select
                   value={equipmentExperience}
                   onChange={(e) => setEquipmentExperience(e.target.value)}
-                  className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field"
                 >
                   <option value="beginner">Beginner</option>
                   <option value="intermediate">Intermediate</option>
@@ -1047,7 +1048,7 @@ export default function ProfilePage() {
                   value={selectedProcess}
                   onChange={setSelectedProcess}
                   placeholder="Type process name..."
-                  className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field"
                 />
               </div>
 
@@ -1056,7 +1057,7 @@ export default function ProfilePage() {
                 <select
                   value={processExperience}
                   onChange={(e) => setProcessExperience(e.target.value)}
-                  className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field"
                 >
                   <option value="beginner">Beginner</option>
                   <option value="intermediate">Intermediate</option>
@@ -1135,7 +1136,7 @@ export default function ProfilePage() {
                   type={showCurrentPassword ? 'text' : 'password'}
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full px-4 py-2 h-[42px] pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field pr-10"
                   placeholder="Enter current password"
                   required
                 />
@@ -1156,7 +1157,7 @@ export default function ProfilePage() {
                   type={showNewPassword ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full px-4 py-2 h-[42px] pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field pr-10"
                   placeholder="Enter new password"
                   required
                 />
@@ -1178,7 +1179,7 @@ export default function ProfilePage() {
                   type={showConfirmPassword ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full px-4 py-2 h-[42px] pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field pr-10"
                   placeholder="Confirm new password"
                   required
                 />

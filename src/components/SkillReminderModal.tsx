@@ -32,7 +32,7 @@ export default function SkillReminderModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs animate-fadeIn">
+    <div className="sc-overlay">
       <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden border border-gray-200 dark:border-slate-800 transform transition-all">
         {/* Top decorative gradient bar */}
         <div className="h-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600" />
@@ -57,7 +57,7 @@ export default function SkillReminderModal() {
                 <Clock className="w-3 h-3" />
                 14-Day Profile Check
               </span>
-              <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-slate-100 mt-1">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100 mt-1">
                 Add Your Skills & Expertise
               </h2>
             </div>

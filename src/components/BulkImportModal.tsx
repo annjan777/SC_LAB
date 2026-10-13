@@ -88,24 +88,26 @@ export default function BulkImportModal({
     'Remarks(Manager)'
   ];
 
+  // Fictional people and projects only (the same identities as deploy/seed-demo.sql). Never put real staff here:
+  // this template is downloadable from the app.
   const sampleRows = [
     [
       '1',
-      'Ankita',
-      'ankita9525@gmail.com',
-      '7208642398',
-      'Project Scientist-I',
-      'Multi Level AI based Anaemia screening technology with combination of Non -invasive and minimally invasive devices for extreme POC Settings(HGS_SC)',
-      'SRIC/HGS_SC/2026/AUG/928',
-      '',
-      '',
-      '',
-      'Aug 1, 2026',
-      '28 Oct , 2026',
-      '89 dAYS',
-      '',
-      'Suman Chakraborty',
-      'Sohom Banerjee',
+      'Priya Nair',
+      'priya@demo.sclab.local',
+      '9800000101',
+      'Junior Research Fellow',
+      'LAMP PoCT Kit Validation',
+      'ICMR/LAMP/01',
+      'Apr 15, 2026',
+      'Nov 16, 2027',
+      '19 Months',
+      'May 1, 2026',
+      'Apr 30, 2027',
+      '12 Months',
+      'Assay development and field validation',
+      'Dr. Demo Supervisor',
+      'Dr. Demo Supervisor',
       'Active',
       'Active',
       '',
@@ -113,21 +115,21 @@ export default function BulkImportModal({
     ],
     [
       '2',
-      'Pulasta',
-      'pulasta26t@kgpian.iitkgp.ac.in',
-      '8274981078',
-      'Principal Project Associate',
-      'GC HIV/TB: Nanomaterial-Integrated Microfluidic Membrane- Enhanced Lysis(GME)',
-      '',
-      '',
-      '',
-      '',
-      '19 Jan, 2026',
-      'Sept 30, 2026',
-      '9 Month',
-      '',
-      'Suman Chakraborty',
-      'Sohom Banerjee',
+      'Arjun Mehta',
+      'arjun@demo.sclab.local',
+      '9800000102',
+      'Senior Research Fellow',
+      'Microfluidic Chip Fabrication',
+      'INT/MF/02',
+      'Jan 10, 2026',
+      'Dec 31, 2026',
+      '12 Months',
+      'Jan 19, 2026',
+      'Sep 30, 2026',
+      '9 Months',
+      'Chip design and fabrication',
+      'Dr. Demo Supervisor',
+      'Dr. Demo Supervisor',
       'Active',
       'Active',
       '',
@@ -135,24 +137,24 @@ export default function BulkImportModal({
     ],
     [
       '3',
-      'Abhijit Narayan Eshore',
-      'eshoreabhijit14@gmail.com',
-      '9883741928',
-      'Project Research Scientist -II (Non Medical)',
-      'From Lab to Bedside; and attend to take the multiplex enteric virus real time PCR Detection Asset, A step Further to Handheld PCR (LVR)',
-      'IIT/SRIC/R/LVR/2026/J20190250',
-      '',
-      '',
-      '',
-      'April 21, 2026',
+      'Sneha Das',
+      'sneha@demo.sclab.local',
+      '9800000103',
+      'Project Associate',
+      'Lab Data Platform',
+      'INT/SW/01',
+      'Mar 1, 2026',
+      'Feb 28, 2027',
+      '12 Months',
+      'Apr 21, 2026',
       'Oct 14, 2026',
-      '6 Month',
-      '',
-      'Suman Chakraborty',
-      'Sohom Banerjee',
+      '6 Months',
+      'Data pipelines and dashboards',
+      'Dr. Demo Supervisor',
+      'Dr. Demo Supervisor',
       'Active',
       'Active',
-      'Project will be end by Oct 14, Next step for this ?',
+      'Contract renewal due in October',
       ''
     ]
   ];
@@ -640,11 +642,11 @@ export default function BulkImportModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+    <div className="sc-overlay overflow-y-auto">
       <div className="bg-white rounded-xl shadow-2xl max-w-6xl w-full my-8">
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <div>
-            <h2 className="text-2xl font-bold text-gray-900">Bulk Import Users</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Bulk Import Users</h2>
             <p className="text-sm text-gray-500">
               Import lab members with project and contract details via CSV or Excel (.xlsx)
             </p>

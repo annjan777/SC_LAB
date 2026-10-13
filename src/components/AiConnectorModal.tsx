@@ -14,7 +14,7 @@ export default function AiConnectorModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/50 flex items-start sm:items-center justify-center p-4 overflow-y-auto"
+      className="sc-overlay items-start sm:items-center overflow-y-auto"
       onClick={onClose}
       role="dialog"
       aria-modal="true"

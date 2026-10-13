@@ -400,6 +400,8 @@ export async function ensureOperationalSchema(): Promise<void> {
     );
     CREATE INDEX IF NOT EXISTS idx_daily_todo_items_tracker_order ON daily_todo_items(tracker_id, order_index);
     CREATE INDEX IF NOT EXISTS idx_daily_todo_items_user ON daily_todo_items(user_id);
+    -- Days used to be created just by opening them; drop those empty leftovers.
+    DELETE FROM daily_todo_trackers t WHERE NOT EXISTS (SELECT 1 FROM daily_todo_items i WHERE i.tracker_id = t.id);
 
     -- =========================================================================
     -- PROJECT TRACKER MODULE (Tables, Sequence, Indexes, RBAC Permissions)

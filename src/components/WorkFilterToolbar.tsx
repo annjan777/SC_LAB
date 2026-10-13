@@ -117,7 +117,7 @@ export default function WorkFilterToolbar({
               className="w-full sm:w-auto bg-gray-50 dark:bg-slate-800/80 border border-gray-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs text-gray-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none pr-8 cursor-pointer shadow-sm hover:border-gray-300 dark:hover:border-slate-600 transition"
             >
               <option value="all">All Priorities</option>
-              <option value="code_red">🚨 Code-Red</option>
+              <option value="code_red">Code-Red</option>
               <option value="high">High</option>
               <option value="medium">Medium</option>
               <option value="low">Low</option>

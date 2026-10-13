@@ -353,7 +353,7 @@ function ReviewModalInner({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 dark:bg-black/80 backdrop-blur-sm animate-fadeIn"
+      className="sc-overlay z-[100] dark:bg-black/80"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -891,7 +891,7 @@ export default function MilestoneChangeRequestReviewModal(
     <ErrorBoundary
       onReset={props.onClose}
       fallback={
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 dark:bg-black/80 backdrop-blur-sm">
+        <div className="sc-overlay z-[100] dark:bg-black/80">
           <div className="bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-500/40 rounded-2xl p-6 max-w-md w-full shadow-2xl text-center space-y-4">
             <div className="w-12 h-12 rounded-xl bg-rose-100 dark:bg-rose-500/20 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 mx-auto flex items-center justify-center">
               <AlertTriangle className="w-6 h-6" />

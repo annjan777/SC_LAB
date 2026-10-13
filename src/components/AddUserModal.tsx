@@ -157,13 +157,13 @@ export default function AddUserModal({ isOpen, onClose, onUserAdded }: AddUserMo
     };
 
     return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="sc-overlay">
         <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6">
           <div className="text-center mb-6">
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <CheckCircle className="w-10 h-10 text-green-600" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">User Created Successfully</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100 mb-2">User Created Successfully</h2>
             {emailSent ? (
               <p className="text-gray-600">Login credentials have been sent to the user's email</p>
             ) : (
@@ -263,10 +263,10 @@ export default function AddUserModal({ isOpen, onClose, onUserAdded }: AddUserMo
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div className="sc-overlay">
       <div className="bg-white rounded-xl shadow-2xl max-w-md w-full">
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <h2 className="text-2xl font-bold text-gray-900">Add New User</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Add New User</h2>
           <button
             onClick={handleClose}
             className="text-gray-400 hover:text-gray-600 transition"
@@ -300,7 +300,7 @@ export default function AddUserModal({ isOpen, onClose, onUserAdded }: AddUserMo
                 required
                 value={formData.full_name}
                 onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="sc-field"
                 placeholder="Enter full name"
               />
             </div>
@@ -314,7 +314,7 @@ export default function AddUserModal({ isOpen, onClose, onUserAdded }: AddUserMo
                 required
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="sc-field"
                 placeholder="user@example.com"
               />
             </div>
@@ -328,7 +328,7 @@ export default function AddUserModal({ isOpen, onClose, onUserAdded }: AddUserMo
                 required
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="sc-field"
                 placeholder="Phone number"
               />
             </div>
@@ -357,7 +357,7 @@ export default function AddUserModal({ isOpen, onClose, onUserAdded }: AddUserMo
                       user_role: selectedRole?.name === 'Admin' ? 'admin' : 'user'
                     });
                   }}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field"
                 >
                   {roles.map((role) => (
                     <option key={role.id} value={role.id}>

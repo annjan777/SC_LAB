@@ -335,7 +335,7 @@ export default function UserDetailsModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div className="sc-overlay">
       <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-fadeIn">
         {/* Modal Header */}
         <div className="bg-white border-b border-gray-200 px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between shrink-0 gap-2">
@@ -344,7 +344,7 @@ export default function UserDetailsModal({
               {currentUser.full_name?.charAt(0).toUpperCase() || 'U'}
             </div>
             <div className="min-w-0">
-              <h2 className="text-base sm:text-xl font-bold text-gray-900 flex flex-wrap items-center gap-1 sm:gap-2">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100 flex flex-wrap items-center gap-1 sm:gap-2">
                 <span className="truncate">{currentUser.full_name}</span>
                 <span
                   className={`text-[10px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded-full font-medium ${
@@ -454,7 +454,7 @@ export default function UserDetailsModal({
                       value={formData.email}
                       onChange={(e) => handleFieldChange('email', e.target.value)}
                       className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                      placeholder="e.g. member@kgpian.iitkgp.ac.in"
+                      placeholder="e.g. name@kgpian.iitkgp.ac.in"
                     />
                   </div>
                 </div>
@@ -630,7 +630,7 @@ export default function UserDetailsModal({
                       value={formData.project_code}
                       onChange={(e) => handleFieldChange('project_code', e.target.value)}
                       className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                      placeholder="e.g. SRIC/HGS_SC/2026/AUG/928"
+                      placeholder="e.g. ICMR/LAMP/01"
                     />
                   </div>
                   <div>

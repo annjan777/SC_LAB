@@ -49,11 +49,11 @@ export default function BroadcastModal({ onClose, onSuccess }: BroadcastModalPro
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="sc-overlay">
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
         <div className="flex justify-between items-center p-6 border-b border-gray-100 bg-gray-50/50">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">Broadcast Announcement</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Broadcast Announcement</h2>
             <p className="text-xs text-gray-500 mt-0.5">
               Delivers in-app notifications and emails to all active members
             </p>

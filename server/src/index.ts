@@ -30,6 +30,7 @@ import workRoutes from './routes/work.js';
 import backupRoutes from './routes/backup.js';
 import dailyTodoRoutes from './routes/dailyTodos.js';
 import projectRoutes from './routes/projects.js';
+import projectProgressRoutes from './routes/projectProgress.js';
 
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -139,6 +140,7 @@ app.use('/api/work', workRoutes);
 app.use('/api/admin/backup', backupRoutes);
 app.use('/api/daily-todos', dailyTodoRoutes);
 app.use('/api/projects', projectRoutes);
+app.use('/api/project-progress', projectProgressRoutes);
 
 // /api/admin/roles → CRUD on roles table
 const SYSTEM_ROLE_NAMES = ['admin', 'user'];
@@ -202,7 +204,7 @@ app.put('/api/admin/roles/:id', authenticate, requirePermission('manage_roles'),
     if (current.rows.length === 0) return res.status(404).json({ error: 'Role not found' });
     const role = current.rows[0];
     const isSystem = role.is_system_role || SYSTEM_ROLE_NAMES.includes(String(role.name).toLowerCase());
-    let name = req.body.name === undefined ? role.name : cleanRoleName(req.body.name);
+    const name = req.body.name === undefined ? role.name : cleanRoleName(req.body.name);
     if (!name) return res.status(400).json({ error: 'Role name is required' });
     if (isSystem && name.toLowerCase() !== String(role.name).toLowerCase()) {
       return res.status(400).json({ error: 'System roles cannot be renamed' });
@@ -451,6 +453,7 @@ app.get('*', (req, res) => {
 import { initializeSuperAdmin } from './scripts/initAdmin.js';
 import { ensureOperationalSchema } from './scripts/ensureOperationalSchema.js';
 import { ensureSecuritySchema } from './scripts/securityMigrations.js';
+import { ensureProjectSchema } from './scripts/projectMigrations.js';
 import { verifyEmailTransport } from './utils/email.js';
 import { startSkillReminderCron } from './services/skillReminderService.js';
 import { startEquipmentReturnReminderCron } from './services/equipmentReturnReminderService.js';
@@ -471,6 +474,7 @@ async function start() {
     try {
       await ensureOperationalSchema();
       await ensureSecuritySchema();
+      await ensureProjectSchema();
       await initializeSuperAdmin();
       await ensureMcpSchema();
       break;

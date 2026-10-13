@@ -64,11 +64,11 @@ export default function ProgressUpdateModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div className="sc-overlay">
       <div className="bg-white rounded-lg max-w-2xl w-full">
         <div className="bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center rounded-t-lg">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">Update Progress</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Update Progress</h2>
             <p className="text-sm text-gray-600 mt-1">{workTitle}</p>
           </div>
           <button
@@ -93,7 +93,7 @@ export default function ProgressUpdateModal({
             <select
               value={formData.status}
               onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="sc-field"
               required
             >
               <option value="not_started">Not Started</option>
@@ -142,7 +142,7 @@ export default function ProgressUpdateModal({
               onChange={(e) => setFormData({ ...formData, progress_notes: e.target.value })}
               rows={4}
               placeholder="Describe what you've accomplished, any challenges faced, and next steps..."
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="sc-field"
             />
           </div>
 

@@ -235,7 +235,8 @@ export default function AdminReportsPage() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      <PageHeader title="Advanced Reports" />
+      <PageHeader title="Advanced Reports"
+        subtitle="Generate and download lab reports for any date range." />
 
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start">
@@ -335,7 +336,7 @@ export default function AdminReportsPage() {
 
                   <div>
                     <Button
-                      variant="primary"
+                      variant="outline"
                       className="w-full"
                       onClick={() => handleGenerateReport(report)}
                       isLoading={isGenerating}

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { X, Plus, Trash2, User, UserCheck, Flame } from 'lucide-react';
+import ProjectCombobox from './ProjectCombobox';
 import { api } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
 import { IssueType, WorkPriority } from '../types/work';
@@ -9,6 +10,8 @@ interface WorkEntryFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  /** Preselect this project (e.g. "New work entry" from My Projects). */
+  initialProjectId?: string | null;
 }
 
 interface Milestone {
@@ -25,8 +28,12 @@ interface UserItem {
   email?: string;
 }
 
-export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkEntryFormModalProps) {
+export default function WorkEntryFormModal({ isOpen, onClose, onSuccess, initialProjectId = null }: WorkEntryFormModalProps) {
   const { user, profile } = useAuth();
+  const [projectId, setProjectId] = useState<string | null>(initialProjectId);
+  useEffect(() => {
+    if (isOpen && initialProjectId) setProjectId(initialProjectId);
+  }, [isOpen, initialProjectId]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [users, setUsers] = useState<UserItem[]>([]);
@@ -196,6 +203,7 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
         user_id: assignmentMode === 'assigned' ? assignedToUserId : user?.id,
         assigned_by_user_id: selectedSupervisorId,
         project_name: formData.project_name.trim(),
+        project_id: projectId,
         assigned_by: assignedByValue.trim(),
         work_title: formData.work_title.trim(),
         description: formData.description?.trim() || null,
@@ -222,6 +230,7 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
   };
 
   const resetForm = () => {
+    setProjectId(null);
     setFormData({
       project_name: '',
       assigned_by: '',
@@ -243,10 +252,10 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4 backdrop-blur-xs">
+    <div className="sc-overlay">
       <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto border border-gray-200 dark:border-slate-800 shadow-2xl transition-colors">
         <div className="sticky top-0 bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-800 px-6 py-4 flex justify-between items-center z-10">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-slate-100">Create New Work Entry</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Create New Work Entry</h2>
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition"
@@ -311,7 +320,7 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
                       required
                       value={assignedToUserId}
                       onChange={(e) => setAssignedToUserId(e.target.value)}
-                      className="w-full px-3 py-2 h-[42px] bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                      className="sc-field"
                     >
                       <option value="">Select Member</option>
                       {assignableUsers.map((u) => {
@@ -338,14 +347,7 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
                     <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
                       Project Name <span className="text-red-500">*</span>
                     </label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.project_name}
-                      onChange={(e) => setFormData({ ...formData, project_name: e.target.value })}
-                      placeholder="e.g. Smart Materials Laboratory"
-                      className="w-full px-3 py-2 h-[42px] bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 dark:placeholder-slate-500"
-                    />
+                    <ProjectCombobox value={formData.project_name} projectId={projectId} onChange={(name, pid) => { setFormData((f) => ({ ...f, project_name: name })); setProjectId(pid); }} required />
                   </div>
                 </>
               ) : (
@@ -354,14 +356,7 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
                     <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
                       Project Name <span className="text-red-500">*</span>
                     </label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.project_name}
-                      onChange={(e) => setFormData({ ...formData, project_name: e.target.value })}
-                      placeholder="e.g. Smart Materials Laboratory"
-                      className="w-full px-3 py-2 h-[42px] bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 dark:placeholder-slate-500"
-                    />
+                    <ProjectCombobox value={formData.project_name} projectId={projectId} onChange={(name, pid) => { setFormData((f) => ({ ...f, project_name: name })); setProjectId(pid); }} required />
                   </div>
 
                   <div>
@@ -371,7 +366,7 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
                     <select
                       value={showCustomSupervisor ? 'others' : (users.find(u => u.full_name === formData.assigned_by)?.id || '')}
                       onChange={(e) => handleAssignedByChange(e.target.value)}
-                      className="w-full px-3 py-2 h-[42px] bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                      className="sc-field"
                     >
                       <option value="">Select Supervisor</option>
                       {users.map((user) => (
@@ -388,7 +383,7 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
                         value={formData.custom_assigned_by}
                         onChange={(e) => setFormData({ ...formData, custom_assigned_by: e.target.value })}
                         placeholder="Enter custom supervisor name"
-                        className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent mt-2 text-sm"
+                        className="sc-field mt-2"
                       />
                     )}
                   </div>
@@ -405,7 +400,7 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
                   value={formData.work_title}
                   onChange={(e) => setFormData({ ...formData, work_title: e.target.value })}
                   placeholder="e.g. Synthesize novel perovskite crystal thin films"
-                  className="w-full px-3 py-2 h-[42px] bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 dark:placeholder-slate-500"
+                  className="sc-field"
                 />
               </div>
 
@@ -418,7 +413,7 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   rows={4}
                   placeholder="Provide scope, targets, and testing methodology..."
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 dark:placeholder-slate-500"
+                  className="sc-field"
                 />
               </div>
 
@@ -430,7 +425,7 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
                   type="date"
                   value={formData.start_date}
                   onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
-                  className="w-full px-3 py-2 h-[42px] bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                  className="sc-field"
                 />
               </div>
 
@@ -442,7 +437,7 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
                   type="date"
                   value={formData.end_date}
                   onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
-                  className="w-full px-3 py-2 h-[42px] bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                  className="sc-field"
                 />
               </div>
 
@@ -453,7 +448,7 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
                 <select
                   value={formData.issue_type}
                   onChange={(e) => setFormData({ ...formData, issue_type: e.target.value as any })}
-                  className="w-full px-3 py-2 h-[42px] bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                  className="sc-field"
                 >
                   <option value="task">Task (Standard)</option>
                   <option value="experiment">Experiment</option>
@@ -480,7 +475,7 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
                   <option value="low">Low Priority</option>
                   <option value="medium">Medium Priority</option>
                   <option value="high">High Priority</option>
-                  <option value="code_red">🚨 CODE-RED (Critical Emergency / Highest Priority)</option>
+                  <option value="code_red">CODE-RED (Critical Emergency / Highest Priority)</option>
                 </select>
                 {formData.priority === 'code_red' && (
                   <div className="mt-2.5 p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300 text-xs flex items-start gap-2">
@@ -525,7 +520,7 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
                         value={milestone.milestone_description}
                         onChange={(e) => handleMilestoneChange(index, 'milestone_description', e.target.value)}
                         placeholder="e.g. Calibrate optical spectrometer"
-                        className="w-full px-3 py-2 h-[42px] bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 dark:placeholder-slate-500"
+                        className="sc-field"
                       />
                     </div>
 
@@ -539,7 +534,7 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
                         max={formData.end_date ? formData.end_date.slice(0, 10) : undefined}
                         min={formData.start_date ? formData.start_date.slice(0, 10) : undefined}
                         onChange={(e) => handleMilestoneChange(index, 'target_date', e.target.value)}
-                        className="w-full px-3 py-2 h-[42px] bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                        className="sc-field"
                       />
                     </div>
 
@@ -552,7 +547,7 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
                         value={milestone.expected_outcome}
                         onChange={(e) => handleMilestoneChange(index, 'expected_outcome', e.target.value)}
                         placeholder="e.g. Baseline spectral readings documented"
-                        className="w-full px-3 py-2 h-[42px] bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 dark:placeholder-slate-500"
+                        className="sc-field"
                       />
                     </div>
                   </div>
@@ -583,7 +578,7 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
                 <select
                   value={formData.initial_status}
                   onChange={(e) => setFormData({ ...formData, initial_status: e.target.value as any })}
-                  className="w-full px-3 py-2 h-[42px] bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                  className="sc-field"
                 >
                   <option value="not_started">Not Started</option>
                   <option value="in_progress">In Progress</option>
@@ -602,7 +597,7 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess }: WorkE
                   max="100"
                   value={formData.initial_percentage}
                   onChange={(e) => setFormData({ ...formData, initial_percentage: parseInt(e.target.value) || 0 })}
-                  className="w-full px-3 py-2 h-[42px] bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                  className="sc-field"
                 />
               </div>
             </div>

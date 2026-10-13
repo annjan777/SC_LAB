@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
-import { Calendar, Check, X, AlertCircle, Plus, Edit2, Trash2, Search } from 'lucide-react';
+import { Calendar, Check, X, AlertCircle, Plus, Edit2, Trash2, Clock, CheckCircle2, XCircle } from 'lucide-react';
 import {
   PageHeader,
   Button,
   Select,
+  Input,
+  Textarea,
+  Modal,
+  Alert,
+  StatCard,
+  FilterBar,
   TableContainer,
   Table,
   TableHeader,
@@ -167,7 +173,8 @@ export default function AdminLeavesPage() {
   const handleDelete = async () => {
     if (!requestToDelete) return;
     try {
-      const { error } = await api.delete('/api/admin/leave-requests/' + requestToDelete.id);
+      // Members delete their own pending request through the self-service route (the admin route is admin-only).
+      const { error } = await api.delete(ownEndpoint + '/' + requestToDelete.id);
       if (error) throw error;
       setShowDeleteModal(false);
       setRequestToDelete(null);
@@ -179,15 +186,6 @@ export default function AdminLeavesPage() {
     }
   };
 
-  const getStatusColor = (status: string) => {
-    const colors: Record<string, string> = {
-      pending: 'bg-yellow-100 text-yellow-800',
-      approved: 'bg-green-100 text-green-800',
-      rejected: 'bg-red-100 text-red-800',
-    };
-    return colors[status] || 'bg-gray-100 text-gray-800';
-  };
-
   const calculateDays = (fromDate: string, toDate: string) => {
     const from = new Date(fromDate);
     const to = new Date(toDate);
@@ -196,439 +194,224 @@ export default function AdminLeavesPage() {
     return diffDays;
   };
 
+  const canApprove = hasPermission('approve_leaves');
+  const ownEndpoint = hasPermission('view_leaves') ? '/api/admin/leave-requests' : '/api/leave-requests';
+  const fmtDate = (d: string) => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
+  const filteredRequests = requests.filter((request) => {
+    const q = filters.search.toLowerCase();
+    const matchSearch = !q || request.leave_type.toLowerCase().includes(q) || (request.reason || '').toLowerCase().includes(q)
+      || (request.user_profiles?.full_name || '').toLowerCase().includes(q);
+    const matchUser = !filters.user || request.user_profiles?.full_name === filters.user;
+    let matchDate = true;
+    if (filters.date) {
+      const filterD = new Date(filters.date); const fromD = new Date(request.from_date); const toD = new Date(request.to_date);
+      filterD.setHours(0, 0, 0, 0); fromD.setHours(0, 0, 0, 0); toD.setHours(0, 0, 0, 0);
+      matchDate = filterD >= fromD && filterD <= toD;
+    }
+    return matchSearch && matchUser && matchDate;
+  });
+  filteredRequests.sort((a, b) => {
+    switch (filters.sortBy) {
+      case 'oldest': return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+      case 'status': {
+        const order: Record<string, number> = { pending: 1, approved: 2, rejected: 3 };
+        return (order[a.status] || 99) - (order[b.status] || 99);
+      }
+      case 'name': return (a.user_profiles?.full_name || '').localeCompare(b.user_profiles?.full_name || '');
+      default: return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    }
+  });
+  const filtersActive = !!(filters.search || filters.user || filters.date || filters.sortBy !== 'newest');
+  const closeForm = () => { setShowForm(false); setEditingRequest(null); };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto space-y-5">
       <PageHeader
-        title={hasPermission('approve_leaves') ? 'Leave Approvals' : 'Leave Requests'}
+        title={canApprove ? 'Leave Approvals' : 'Leave Requests'}
+        subtitle={canApprove ? 'Review and decide leave requests from the lab.' : 'Apply for leave and follow your requests.'}
         action={
           hasPermission('create_leave_request') ? (
             <Button
-              variant={showForm ? 'secondary' : 'primary'}
               onClick={() => {
-                if (showForm) {
-                  setShowForm(false);
-                  setEditingRequest(null);
-                } else {
-                  setEditingRequest(null);
-                  setFormData({
-                    leave_type: 'casual',
-                    from_date: '',
-                    to_date: '',
-                    reason: '',
-                  });
-                  setShowForm(true);
-                }
+                setEditingRequest(null);
+                setFormData({ leave_type: 'casual', from_date: '', to_date: '', reason: '' });
+                setShowForm(true);
               }}
-              leftIcon={showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+              leftIcon={<Plus className="w-4 h-4" />}
             >
-              {showForm ? 'Cancel' : 'New Request'}
+              New Request
             </Button>
           ) : undefined
         }
       />
 
       {error && (
-        <div className="mb-6 bg-red-50 border border-red-200 rounded-xl p-4 flex items-start space-x-3">
-          <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-          <div className="flex-1">
-            <h3 className="text-red-900 font-semibold mb-1">Error Loading Data</h3>
-            <p className="text-red-700 text-sm">{error}</p>
-            <button
-              onClick={fetchRequests}
-              className="mt-3 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition text-sm"
-            >
-              Retry
-            </button>
-          </div>
-        </div>
+        <Alert action={<Button size="sm" variant="outline" onClick={fetchRequests}>Retry</Button>} onClose={() => setError(null)}>
+          {error}
+        </Alert>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        {['pending', 'approved', 'rejected'].map((status) => {
-          const count = requests.filter((r) => r.status === status).length;
-          return (
-            <div key={status} className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-              <p className="text-sm text-gray-600 capitalize mb-1">{status}</p>
-              <p className="text-3xl font-bold text-gray-900">{count}</p>
-            </div>
-          );
-        })}
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">
+        <StatCard title="Pending" icon={Clock} value={requests.filter((r) => r.status === 'pending').length} color="amber"
+          subtitle={canApprove ? 'Waiting for a decision' : 'Awaiting approval'} />
+        <StatCard title="Approved" icon={CheckCircle2} value={requests.filter((r) => r.status === 'approved').length} subtitle="All time" />
+        <StatCard title="Rejected" icon={XCircle} value={requests.filter((r) => r.status === 'rejected').length} subtitle="All time" />
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-8">
-        <div className="flex flex-col md:flex-row gap-4 items-end">
-          <div className="flex-1 w-full relative">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Search</label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-              <input
-                type="text"
-                value={filters.search}
-                onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
-                placeholder="Search leave type or reason..."
-                className="w-full pl-10 pr-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-            </div>
+      <FilterBar
+        searchValue={filters.search}
+        onSearchChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
+        onSearchClear={() => setFilters((prev) => ({ ...prev, search: '' }))}
+        searchPlaceholder={canApprove ? 'Search name, leave type or reason…' : 'Search leave type or reason…'}
+        actions={filtersActive ? (
+          <Button size="sm" variant="ghost" onClick={() => setFilters({ search: '', user: '', date: '', sortBy: 'newest' })}>Clear filters</Button>
+        ) : undefined}
+      >
+        {canApprove && (
+          <div className="w-full sm:w-48">
+            <Select aria-label="Member" value={filters.user} onChange={(e) => setFilters((prev) => ({ ...prev, user: e.target.value }))}>
+              <option value="">All members</option>
+              {Array.from(new Set(requests.map((r) => r.user_profiles?.full_name))).filter(Boolean).map((user) => (
+                <option key={user} value={user}>{user}</option>
+              ))}
+            </Select>
           </div>
-          
-          {hasPermission('approve_leaves') && (
-            <div className="flex-1 w-full relative">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Employee</label>
-              <select
-                value={filters.user}
-                onChange={(e) => setFilters(prev => ({ ...prev, user: e.target.value }))}
-                className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                <option value="">All Employees</option>
-                {Array.from(new Set(requests.map(r => r.user_profiles?.full_name))).filter(Boolean).map(user => (
-                  <option key={user} value={user}>{user}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div className="flex-1 w-full relative">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
-            <input
-              type="date"
-              value={filters.date}
-              onChange={(e) => setFilters(prev => ({ ...prev, date: e.target.value }))}
-              className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-          </div>
-
-          <div className="flex-1 w-full relative">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Sort By</label>
-            <select
-              value={filters.sortBy}
-              onChange={(e) => setFilters(prev => ({ ...prev, sortBy: e.target.value }))}
-              className="w-full px-4 py-2 h-[42px] border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            >
-              <option value="newest">Newest First</option>
-              <option value="oldest">Oldest First</option>
-              <option value="status">Status</option>
-              <option value="name">Name (A-Z)</option>
-            </select>
-          </div>
-
-          {(filters.search || filters.user || filters.date || filters.sortBy !== 'newest') && (
-            <button
-              onClick={() => setFilters({ search: '', user: '', date: '', sortBy: 'newest' })}
-              className="px-4 py-2 h-[42px] text-gray-600 hover:text-gray-900 border border-gray-300 rounded-lg hover:bg-gray-50 whitespace-nowrap transition"
-            >
-              Clear Filters
-            </button>
-          )}
+        )}
+        <div className="w-full sm:w-44">
+          <Input type="date" aria-label="On leave on date" title="Show leave covering this date" value={filters.date}
+            onChange={(e) => setFilters((prev) => ({ ...prev, date: e.target.value }))} />
         </div>
-      </div>
+        <div className="w-full sm:w-40">
+          <Select aria-label="Sort" value={filters.sortBy} onChange={(e) => setFilters((prev) => ({ ...prev, sortBy: e.target.value }))}>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="status">By status</option>
+            <option value="name">Name (A–Z)</option>
+          </Select>
+        </div>
+      </FilterBar>
 
-      <div className="space-y-4">
-        {(() => {
-          const filteredRequests = requests.filter(request => {
-            const matchSearch = !filters.search || 
-              request.leave_type.toLowerCase().includes(filters.search.toLowerCase()) ||
-              request.reason.toLowerCase().includes(filters.search.toLowerCase());
-            
-            const matchUser = !filters.user || request.user_profiles?.full_name === filters.user;
-            
-            let matchDate = true;
-            if (filters.date) {
-              const filterD = new Date(filters.date);
-              const fromD = new Date(request.from_date);
-              const toD = new Date(request.to_date);
-              filterD.setHours(0,0,0,0);
-              fromD.setHours(0,0,0,0);
-              toD.setHours(0,0,0,0);
-              matchDate = filterD >= fromD && filterD <= toD;
-            }
-            
-            return matchSearch && matchUser && matchDate;
-          });
-
-          filteredRequests.sort((a, b) => {
-            switch (filters.sortBy) {
-              case 'oldest': return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
-              case 'status': {
-                const statusOrder: Record<string, number> = {
-                  pending: 1,
-                  approved: 2,
-                  rejected: 3,
-                };
-                return (statusOrder[a.status] || 99) - (statusOrder[b.status] || 99);
-              }
-              case 'name': return (a.user_profiles?.full_name || '').localeCompare(b.user_profiles?.full_name || '');
-              case 'newest':
-              default: return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-            }
-          });
-
-          if (filteredRequests.length === 0) {
-            return (
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-12 text-center">
-                <Calendar className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                <p className="text-gray-500">No leave requests match your filters</p>
-              </div>
-            );
-          }
-
-          return filteredRequests.map((request) => (
-            <div
-              key={request.id}
-              className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition"
-            >
-              <div className="flex items-start justify-between gap-3 mb-4">
-                <div className="flex items-center space-x-3 min-w-0">
-                  <div className="bg-blue-100 p-3 rounded-lg shrink-0">
-                    <Calendar className="w-6 h-6 text-blue-600" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-lg font-semibold text-gray-900 break-words">
-                      {request.user_profiles?.full_name}
-                    </h3>
-                    <p className="text-sm text-gray-500">
-                      {request.user_profiles?.department || 'No department'} •{' '}
-                      {calculateDays(request.from_date, request.to_date)} day(s)
-                    </p>
-                  </div>
-                </div>
-                <span
-                  className={`shrink-0 px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(
-                    request.status
-                  )}`}
-                >
-                  {request.status}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                <div>
-                  <p className="text-sm text-gray-500">Leave Type</p>
-                  <p className="font-medium text-gray-900 capitalize">
-                    {request.leave_type.replace('_', ' ')}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">From Date</p>
-                  <p className="font-medium text-gray-900">
-                    {new Date(request.from_date).toLocaleDateString()}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">To Date</p>
-                  <p className="font-medium text-gray-900">
-                    {new Date(request.to_date).toLocaleDateString()}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mb-4">
-                <p className="text-sm text-gray-500 mb-1">Reason</p>
-                <p className="text-gray-700">{request.reason}</p>
-              </div>
-
-              {request.status === 'pending' && (
-                <div className="flex items-center space-x-3 pt-4 border-t border-gray-200">
-                  {hasPermission('approve_leaves') ? (
-                    <>
-                      <button
-                        onClick={() => approveRequest(request.id)}
-                        className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition"
-                      >
-                        <Check className="w-4 h-4" />
-                        <span>Approve</span>
-                      </button>
-                      <button
-                        onClick={() => {
-                          setSelectedRequest(request);
-                          setShowRejectModal(true);
-                        }}
-                        className="flex items-center space-x-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
-                      >
-                        <X className="w-4 h-4" />
-                        <span>Reject</span>
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        onClick={() => handleEdit(request)}
-                        className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                        <span>Edit</span>
-                      </button>
-                      <button
-                        onClick={() => confirmDelete(request)}
-                        className="flex items-center space-x-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                        <span>Delete</span>
-                      </button>
-                    </>
+      {filteredRequests.length === 0 ? (
+        <EmptyState icon={Calendar} title={requests.length ? 'No leave requests match your filters' : 'No leave requests yet'}
+          description={requests.length ? 'Change or clear the filters to see more.' : canApprove ? 'Requests from lab members appear here.' : 'Use New Request to apply for leave.'} />
+      ) : (
+        <TableContainer>
+          <Table>
+            <TableHeader>
+              <tr>
+                {canApprove && <TableHead>Member</TableHead>}
+                <TableHead>Type</TableHead>
+                <TableHead>Dates</TableHead>
+                <TableHead className="hidden lg:table-cell">Reason</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </tr>
+            </TableHeader>
+            <TableBody>
+              {filteredRequests.map((request) => (
+                <TableRow key={request.id}>
+                  {canApprove && (
+                    <TableCell>
+                      <p className="font-medium text-gray-900 dark:text-slate-100">{request.user_profiles?.full_name}</p>
+                      <p className="text-xs text-gray-500 dark:text-slate-400">{request.user_profiles?.department || 'No department'}</p>
+                    </TableCell>
                   )}
-                </div>
-              )}
-
-              <div className="text-xs text-gray-400 mt-4">
-                Submitted on {new Date(request.created_at).toLocaleString()}
-              </div>
-            </div>
-          ));
-        })()}
-      </div>
-
-      {showRejectModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
-            <h3 className="text-xl font-bold text-gray-900 mb-4">Reject Leave Request</h3>
-            <p className="text-gray-600 mb-4">Optionally provide remarks for this rejection:</p>
-            <textarea
-              value={remarks}
-              onChange={(e) => setRemarks(e.target.value)}
-              rows={4}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent mb-4"
-              placeholder="Enter remarks (optional)..."
-            />
-            <div className="flex justify-end space-x-3">
-              <button
-                onClick={() => {
-                  setShowRejectModal(false);
-                  setSelectedRequest(null);
-                  setRemarks('');
-                }}
-                className="px-4 py-2 border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700 transition"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={rejectRequest}
-                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
-              >
-                Reject Request
-              </button>
-            </div>
-          </div>
-        </div>
+                  <TableCell className="capitalize">{request.leave_type.replace('_', ' ')}</TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <p className="text-gray-900 dark:text-slate-100">{fmtDate(request.from_date)} – {fmtDate(request.to_date)}</p>
+                    <p className="text-xs text-gray-500 dark:text-slate-400">
+                      {calculateDays(request.from_date, request.to_date)} day(s) · submitted {fmtDate(request.created_at)}
+                    </p>
+                  </TableCell>
+                  <TableCell className="hidden lg:table-cell max-w-xs">
+                    <p className="truncate" title={request.reason}>{request.reason || '—'}</p>
+                  </TableCell>
+                  <TableCell><StatusBadge status={request.status} /></TableCell>
+                  <TableCell className="text-right whitespace-nowrap">
+                    {request.status === 'pending' && (
+                      canApprove ? (
+                        <div className="inline-flex gap-2">
+                          <Button size="sm" variant="success" leftIcon={<Check className="w-3.5 h-3.5" />} onClick={() => approveRequest(request.id)}>Approve</Button>
+                          <Button size="sm" variant="outline" leftIcon={<X className="w-3.5 h-3.5" />}
+                            onClick={() => { setSelectedRequest(request); setShowRejectModal(true); }}>Reject</Button>
+                        </div>
+                      ) : (
+                        <div className="inline-flex gap-2">
+                          <Button size="sm" variant="outline" leftIcon={<Edit2 className="w-3.5 h-3.5" />} onClick={() => handleEdit(request)}>Edit</Button>
+                          <Button size="sm" variant="ghost" className="text-red-600 hover:text-red-700" leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+                            onClick={() => confirmDelete(request)}>Delete</Button>
+                        </div>
+                      )
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
       )}
 
-      {showDeleteModal && requestToDelete && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6">
-            <div className="flex items-center mb-4">
-              <AlertCircle className="w-6 h-6 text-red-600 mr-3" />
-              <h2 className="text-xl font-bold text-gray-900">Confirm Delete</h2>
-            </div>
-            <p className="text-gray-700 mb-6">
-              Are you sure you want to delete this leave request? This action cannot be undone.
-            </p>
-            <div className="flex justify-end space-x-4">
-              <button
-                onClick={() => {
-                  setShowDeleteModal(false);
-                  setRequestToDelete(null);
-                }}
-                className="px-6 py-2 border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700 transition"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleDelete}
-                className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
-              >
-                Delete
-              </button>
-            </div>
+      <Modal
+        open={showRejectModal}
+        onClose={() => { setShowRejectModal(false); setSelectedRequest(null); setRemarks(''); }}
+        title="Reject leave request"
+        subtitle={selectedRequest ? `${selectedRequest.user_profiles?.full_name} · ${fmtDate(selectedRequest.from_date)} – ${fmtDate(selectedRequest.to_date)}` : undefined}
+        size="sm"
+        footer={<>
+          <Button variant="outline" onClick={() => { setShowRejectModal(false); setSelectedRequest(null); setRemarks(''); }}>Cancel</Button>
+          <Button variant="danger" onClick={rejectRequest}>Reject request</Button>
+        </>}
+      >
+        <Textarea label="Remarks (optional)" value={remarks} onChange={(e) => setRemarks(e.target.value)} rows={4} placeholder="Tell the member why…" />
+      </Modal>
+
+      <Modal
+        open={showDeleteModal && !!requestToDelete}
+        onClose={() => { setShowDeleteModal(false); setRequestToDelete(null); }}
+        title="Delete leave request?"
+        icon={<AlertCircle className="h-5 w-5 text-red-600" />}
+        size="sm"
+        footer={<>
+          <Button variant="outline" onClick={() => { setShowDeleteModal(false); setRequestToDelete(null); }}>Cancel</Button>
+          <Button variant="danger" onClick={handleDelete}>Delete</Button>
+        </>}
+      >
+        <p className="text-sm text-gray-700 dark:text-slate-300">This request will be removed. This cannot be undone.</p>
+      </Modal>
+
+      <Modal
+        open={showForm}
+        onClose={closeForm}
+        title={editingRequest ? 'Edit leave request' : 'New leave request'}
+        subtitle="Dates are inclusive. Overlapping requests are not allowed."
+        footer={<>
+          <Button variant="outline" type="button" onClick={closeForm}>Cancel</Button>
+          <Button type="submit" form="leave-form" isLoading={submitting}>{editingRequest ? 'Save changes' : 'Submit request'}</Button>
+        </>}
+      >
+        <form id="leave-form" onSubmit={handleSubmit} className="space-y-4">
+          <Select label="Leave type *" value={formData.leave_type} onChange={(e) => setFormData({ ...formData, leave_type: e.target.value })}>
+            <option value="casual">Casual leave</option>
+            <option value="medical">Medical leave</option>
+            <option value="academic">Academic leave</option>
+          </Select>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input label="From *" type="date" required value={formData.from_date} onChange={(e) => setFormData({ ...formData, from_date: e.target.value })} />
+            <Input label="To *" type="date" required value={formData.to_date} onChange={(e) => setFormData({ ...formData, to_date: e.target.value })} />
           </div>
-        </div>
-      )}
-
-      {showForm && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-lg w-full p-6">
-            <h2 className="text-xl font-bold text-gray-900 mb-6">
-              {editingRequest ? 'Edit Leave Request' : 'Submit New Leave Request'}
-            </h2>
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="grid grid-cols-1 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Leave Type *</label>
-                  <select
-                    value={formData.leave_type}
-                    onChange={(e) => setFormData({ ...formData, leave_type: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  >
-                    <option value="casual">Casual Leave</option>
-                    <option value="medical">Medical Leave</option>
-                    <option value="academic">Academic Leave</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">From Date *</label>
-                  <input
-                    type="date"
-                    required
-                    value={formData.from_date}
-                    onChange={(e) => setFormData({ ...formData, from_date: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">To Date *</label>
-                  <input
-                    type="date"
-                    required
-                    value={formData.to_date}
-                    onChange={(e) => setFormData({ ...formData, to_date: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Reason *</label>
-                <textarea
-                  required
-                  value={formData.reason}
-                  onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
-                  rows={3}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="Please provide the reason for your leave..."
-                />
-              </div>
-
-              <div className="flex justify-end space-x-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowForm(false);
-                    setEditingRequest(null);
-                  }}
-                  className="px-6 py-2 border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-400 transition"
-                >
-                  {submitting ? 'Submitting...' : 'Submit'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          <Textarea label="Reason *" required value={formData.reason} onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
+            rows={3} placeholder="Reason for your leave…" />
+        </form>
+      </Modal>
     </div>
   );
 }

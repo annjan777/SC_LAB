@@ -77,11 +77,11 @@ export default function ProblemReportModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div className="sc-overlay">
       <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center rounded-t-lg">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">Report Problem</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Report Problem</h2>
             <p className="text-sm text-gray-600 mt-1">{workTitle}</p>
           </div>
           <button
@@ -113,7 +113,7 @@ export default function ProblemReportModal({
                   <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                     required
                   >
                     <option value="technical">Technical</option>
@@ -130,7 +130,7 @@ export default function ProblemReportModal({
                   <select
                     value={formData.impact_level}
                     onChange={(e) => setFormData({ ...formData, impact_level: e.target.value as any })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                     required
                   >
                     <option value="low">Low</option>
@@ -149,7 +149,7 @@ export default function ProblemReportModal({
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   rows={4}
                   placeholder="Describe the problem or blocker you're facing..."
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field"
                   required
                 />
               </div>
@@ -171,7 +171,7 @@ export default function ProblemReportModal({
                   onChange={(e) => setFormData({ ...formData, proposed_mitigation: e.target.value })}
                   rows={3}
                   placeholder="What do you propose as a solution? What help do you need?"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field"
                 />
               </div>
 
@@ -183,7 +183,7 @@ export default function ProblemReportModal({
                   <select
                     value={formData.support_required_from}
                     onChange={(e) => setFormData({ ...formData, support_required_from: e.target.value as any })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                   >
                     <option value="supervisor">Supervisor</option>
                     <option value="admin">Admin</option>
@@ -199,7 +199,7 @@ export default function ProblemReportModal({
                   <select
                     value={formData.urgency_level}
                     onChange={(e) => setFormData({ ...formData, urgency_level: e.target.value as any })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="sc-field"
                   >
                     <option value="low">Low</option>
                     <option value="medium">Medium</option>

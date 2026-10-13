@@ -84,7 +84,7 @@ export default function EquipmentAssignModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
+    <div className="sc-overlay">
       <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
         {/* Modal Header */}
         <div className="p-5 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-blue-50/50 to-white dark:from-slate-900 dark:to-slate-900/50">
@@ -147,7 +147,7 @@ export default function EquipmentAssignModal({
               required
               value={assignedToUserId}
               onChange={(e) => setAssignedToUserId(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-xl text-gray-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-blue-500 transition"
+              className="sc-field"
             >
               <option value="">Select a user / recipient...</option>
               {users.map((u) => (
@@ -169,7 +169,7 @@ export default function EquipmentAssignModal({
               min="1"
               value={quantity}
               onChange={(e) => setQuantity(parseInt(e.target.value) || 1)}
-              className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-xl text-gray-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-blue-500 transition"
+              className="sc-field"
             />
           </div>
 
@@ -253,7 +253,7 @@ export default function EquipmentAssignModal({
                 className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-blue-300 dark:border-blue-800 rounded-xl text-gray-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-blue-500"
               />
               <p className="text-[11px] text-blue-800 dark:text-blue-300 leading-relaxed">
-                🔔 Automated portal notifications and email reminders will be sent to <strong>both</strong> the
+                Automated portal notifications and email reminders will be sent to <strong>both</strong> the
                 person who took the item and you (the person who assigned it) on the return date.
               </p>
             </div>
@@ -269,7 +269,7 @@ export default function EquipmentAssignModal({
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
               placeholder="e.g. Assigned for Capstone Robotics Project in Lab 4"
-              className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-xl text-gray-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-blue-500 transition"
+              className="sc-field"
             />
           </div>
 

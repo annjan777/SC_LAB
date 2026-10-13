@@ -27,6 +27,7 @@ import AdminLeavesPage from './pages/admin/AdminLeavesPage';
 import AdminReportsPage from './pages/admin/AdminReportsPage';
 import AdminSettingsPage from './pages/admin/AdminSettingsPage';
 import AdminWorkOverviewPage from './pages/admin/AdminWorkOverviewPage';
+import ProjectProgressPage from './pages/admin/ProjectProgressPage';
 import AdminRepositoryPage from './pages/admin/AdminRepositoryPage';
 import { isProfileCompleted } from './utils/userValidation';
 
@@ -259,6 +260,17 @@ function App() {
               <ProtectedRoute requiredPermissions={['manage_settings']}>
                 <Layout>
                   <AdminSettingsPage />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/project-progress"
+            element={
+              <ProtectedRoute requiredPermissions={['view_project_progress']}>
+                <Layout>
+                  <ProjectProgressPage />
                 </Layout>
               </ProtectedRoute>
             }

@@ -1,3 +1,9 @@
+.env
+.env.*
+server/.env
+server/backups
+server/uploads
+test-results
 node_modules
 server/node_modules
 .git

@@ -116,7 +116,7 @@ router.post('/:id/bookings', authenticate, async (req: Request, res: Response) =
         const conflictEnd = new Date(conflict.end_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         throw Object.assign(
           new Error(`Equipment conflict: "${item.item_name}" is already booked from ${conflictStart} to ${conflictEnd} by ${conflict.booked_by_name} for "${conflict.title}".`),
-          { statusCode: 409, conflicts: conflictCheck.rows }
+          { statusCode: 409 }
         );
       }
 
@@ -151,7 +151,6 @@ router.post('/:id/bookings', authenticate, async (req: Request, res: Response) =
     if (err.statusCode) {
       return res.status(err.statusCode).json({
         error: err.message,
-        ...(err.conflicts ? { conflicts: err.conflicts } : {})
       });
     }
     if (err.code === '23P01') {

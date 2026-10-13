@@ -6,7 +6,7 @@ async function runTests() {
   console.log('====================================================');
 
   // Fetch or setup test admin user
-  const adminUserRes = await query("SELECT id, email FROM users WHERE email = 'annjan0077@gmail.com' LIMIT 1");
+  const adminUserRes = await query("SELECT id, email FROM user_profiles WHERE user_role IN ('admin','super_admin') ORDER BY created_at LIMIT 1");
   const adminId = adminUserRes.rows[0]?.id || '00000000-0000-0000-0000-000000000001';
 
   // 1. Verify Sequence & Tracker ID generation
@@ -19,7 +19,7 @@ async function runTests() {
   // 2. Insert test project
   console.log('\n--- 2. Create Project with All Fields & Team (Lab + External) ---');
   const teamMembers = [
-    { id: adminId, name: 'Annjan (Lab Admin)', email: 'annjan0077@gmail.com', is_external: false },
+    { id: adminId, name: 'Lab Admin', email: adminUserRes.rows[0]?.email, is_external: false },
     { name: 'Dr. Jane Smith (External Collaborator)', is_external: true }
   ];
 

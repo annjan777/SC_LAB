@@ -17,7 +17,8 @@ export type PermissionName =
   | 'view_settings' | 'manage_settings'
   | 'view_notifications'
   | 'view_repository' | 'edit_repository_all' | 'delete_repository_all' | 'share_repository_documents'
-  | 'view_projects' | 'create_projects' | 'edit_projects' | 'delete_projects' | 'add_project_achievement';
+  | 'view_projects' | 'create_projects' | 'edit_projects' | 'delete_projects' | 'add_project_achievement'
+  | 'view_project_progress';
 
 export interface UserProfile {
   id: string;

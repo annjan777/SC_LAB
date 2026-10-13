@@ -206,12 +206,12 @@ export default function FacilityDetailModal({
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="sc-overlay">
         <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
           {/* Header */}
           <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-gray-200 dark:border-slate-800 px-6 py-4 flex justify-between items-center z-10 shrink-0">
             <div>
-              <h2 className="text-xl font-bold text-gray-900 dark:text-slate-100 flex items-center gap-2">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100 flex items-center gap-2">
                 Facility Details
               </h2>
             </div>
@@ -734,7 +734,7 @@ export default function FacilityDetailModal({
 
       {/* Link Equipment Modal (Manager only) */}
       {showLinkModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
+        <div className="sc-overlay z-[60]">
           <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-gray-900 dark:text-slate-100 flex items-center gap-2">
@@ -760,7 +760,7 @@ export default function FacilityDetailModal({
               <select
                 value={selectedItemIdToLink}
                 onChange={(e) => setSelectedItemIdToLink(e.target.value)}
-                className="w-full h-10 px-3 text-sm bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="sc-field"
               >
                 <option value="">-- Choose an item --</option>
                 {availableInventory.map((item) => (

@@ -99,6 +99,19 @@ import {
   EmptyState,
 } from '../../components/ui';
 
+const USERS_PER_PAGE = 20;
+
+/** Page buttons to show: first, last, and the current page ±1, with 0 marking a gap ("…"). */
+function pageNumbers(current: number, total: number): number[] {
+  const keep = new Set([1, total, current - 1, current, current + 1]);
+  const out: number[] = [];
+  for (let n = 1; n <= total; n++) {
+    if (keep.has(n) || total <= 7) out.push(n);
+    else if (out[out.length - 1] !== 0) out.push(0);
+  }
+  return out;
+}
+
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [filteredUsers, setFilteredUsers] = useState<UserProfile[]>([]);
@@ -129,6 +142,7 @@ export default function AdminUsersPage() {
   });
   const [sortField, setSortField] = useState<SortField>('full_name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     fetchUsers();
@@ -137,6 +151,11 @@ export default function AdminUsersPage() {
   useEffect(() => {
     filterUsers();
   }, [users, searchTerm, roleFilter, advancedFilters, sortField, sortDirection]);
+
+  // New search / filter / sort starts from page 1; edits and refreshes keep the current page.
+  useEffect(() => {
+    setPage(1);
+  }, [searchTerm, roleFilter, advancedFilters, sortField, sortDirection]);
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -459,10 +478,19 @@ export default function AdminUsersPage() {
     );
   }
 
+  const pageCount = Math.max(1, Math.ceil(filteredUsers.length / USERS_PER_PAGE));
+  const currentPage = Math.min(page, pageCount); // the list can shrink after a delete or filter
+  const pageUsers = filteredUsers.slice((currentPage - 1) * USERS_PER_PAGE, currentPage * USERS_PER_PAGE);
+  const goTo = (n: number) => {
+    setPage(Math.min(Math.max(1, n), pageCount));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       <PageHeader
         title="Manage Users"
+        subtitle="Create accounts, assign roles and manage access."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -554,6 +582,7 @@ export default function AdminUsersPage() {
         <div className="flex items-center space-x-4 text-xs text-gray-500 dark:text-slate-400 mt-4">
           <span>
             Showing <strong>{filteredUsers.length}</strong> of <strong>{users.length}</strong> users
+            {pageCount > 1 && <> · page {currentPage} of {pageCount}</>}
           </span>
         </div>
       </div>
@@ -609,7 +638,7 @@ export default function AdminUsersPage() {
                 </TableCell>
               </tr>
             ) : (
-              filteredUsers.map((user) => (
+              pageUsers.map((user) => (
                 <TableRow
                   key={user.id}
                   onClick={() => handleViewUserDetails(user)}
@@ -708,6 +737,36 @@ export default function AdminUsersPage() {
             )}
           </TableBody>
         </Table>
+        {pageCount > 1 && (
+          <nav aria-label="Users pages" className="flex flex-wrap items-center justify-between gap-3 px-4 sm:pr-20 py-3 border-t border-gray-200 dark:border-slate-800 text-sm">
+            <span className="text-xs text-gray-500 dark:text-slate-400">
+              {(currentPage - 1) * USERS_PER_PAGE + 1}–{Math.min(currentPage * USERS_PER_PAGE, filteredUsers.length)} of {filteredUsers.length}
+            </span>
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={() => goTo(currentPage - 1)} disabled={currentPage === 1} className="px-2.5 py-1.5 rounded-md text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 disabled:opacity-40">
+                Prev
+              </button>
+              {pageNumbers(currentPage, pageCount).map((n, i) =>
+                n === 0 ? (
+                  <span key={`gap${i}`} className="px-1 text-gray-400">…</span>
+                ) : (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => goTo(n)}
+                    aria-current={n === currentPage ? 'page' : undefined}
+                    className={`min-w-[34px] px-2 py-1.5 rounded-md font-medium ${n === currentPage ? 'bg-blue-600 text-white' : 'text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800'}`}
+                  >
+                    {n}
+                  </button>
+                )
+              )}
+              <button type="button" onClick={() => goTo(currentPage + 1)} disabled={currentPage === pageCount} className="px-2.5 py-1.5 rounded-md text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 disabled:opacity-40">
+                Next
+              </button>
+            </div>
+          </nav>
+        )}
       </TableContainer>
 
       <AddUserModal
@@ -796,7 +855,7 @@ export default function AdminUsersPage() {
       )}
 
       {showResetPasswordModal && selectedUser && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="sc-overlay">
           <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6">
             <div className="flex items-center justify-center w-16 h-16 mx-auto mb-4 bg-orange-100 rounded-full">
               <Key className="w-8 h-8 text-orange-600" />

@@ -244,8 +244,9 @@ export default function AdminInventoryPage() {
     <div className="max-w-7xl mx-auto space-y-6">
       <PageHeader
         title="Inventory Administration"
+        subtitle="Manage stock, assignments, requests and returns."
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               onClick={handleTriggerReturnReminders}
@@ -269,7 +270,7 @@ export default function AdminInventoryPage() {
       />
 
       {/* Tabs */}
-      <div className="flex items-center space-x-1 border-b border-gray-200 dark:border-slate-800">
+      <div className="flex items-center space-x-1 border-b border-gray-200 dark:border-slate-800 overflow-x-auto whitespace-nowrap">
         <button
           onClick={() => setActiveTab('catalog')}
           className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition flex items-center gap-2 ${

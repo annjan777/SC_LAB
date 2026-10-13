@@ -274,7 +274,8 @@ export default function UsersPage() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      <PageHeader title="Lab Members" />
+      <PageHeader title="Lab Members"
+        subtitle="Find labmates by name, role, skills or equipment." />
 
       <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800 p-5 sm:p-6 transition-colors">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">

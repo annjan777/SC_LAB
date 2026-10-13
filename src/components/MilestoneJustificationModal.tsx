@@ -99,7 +99,7 @@ export default function MilestoneJustificationModal({
   const selectedWork = linkableWorks.find((w) => w.id === linkedWorkId);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 dark:bg-black/70 backdrop-blur-sm animate-fadeIn">
+    <div className="sc-overlay dark:bg-black/70">
       <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700/80 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
         <div
@@ -251,7 +251,7 @@ export default function MilestoneJustificationModal({
                   <span className="text-gray-900 dark:text-slate-200 truncate">{selectedWork.work_title}</span>
                   {selectedWork.priority === 'code_red' && (
                     <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700 border border-red-200 dark:bg-red-500/20 dark:text-red-300 dark:border-red-500/40">
-                      🚨 CODE-RED
+                      CODE-RED
                     </span>
                   )}
                 </div>

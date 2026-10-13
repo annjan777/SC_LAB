@@ -199,7 +199,7 @@ export default function AdminWorkDetailModal({ workId, onClose, onUpdate }: Admi
 
   if (loading) {
     return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="sc-overlay">
         <div className="bg-white rounded-lg p-8 max-w-4xl w-full">
           <div className="flex items-center justify-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
@@ -219,11 +219,11 @@ export default function AdminWorkDetailModal({ workId, onClose, onUpdate }: Admi
   const openProblems = problems.filter(p => !p.is_resolved).length;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+    <div className="sc-overlay overflow-y-auto">
       <div className="bg-white rounded-lg max-w-6xl w-full my-8">
         <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between rounded-t-lg">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">Work Details</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Work Details</h2>
             <p className="text-sm text-gray-600 mt-1">{workDetails.work_title}</p>
           </div>
           <button

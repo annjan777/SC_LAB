@@ -1,4 +1,6 @@
 .env
+.env.*
+!.env.example
 
 # Dependencies
 node_modules/
@@ -16,9 +18,20 @@ Thumbs.db
 *.log
 npm-debug.log*
 
-# Backups
-server/backups/*.zip
-server/backups/*.sql
+# Backups and database dumps (contain password hashes and personal data)
+server/backups/
+backups/
+*.dump
+*.sql.gz
+
+# Real data exports and spreadsheets: keep them out of the repository
+*.xlsx
+*.xls
+*.csv
+
+# Test output
+test-results/
+playwright-report/
 
 # Uploaded user files (documents, proposals, facility images)
 server/uploads/

@@ -1,4 +1,4 @@
-import React, { InputHTMLAttributes, forwardRef, ReactNode } from 'react';
+import React, { InputHTMLAttributes, TextareaHTMLAttributes, forwardRef, ReactNode } from 'react';
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -47,3 +47,34 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 );
 
 Input.displayName = 'Input';
+
+export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+  label?: string;
+  error?: string;
+}
+
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
+  ({ label, error, className = '', id, rows = 3, ...props }, ref) => {
+    const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+    return (
+      <div className="w-full">
+        {label && (
+          <label htmlFor={inputId} className="block text-xs font-semibold text-gray-700 dark:text-slate-300 mb-1.5">
+            {label}
+          </label>
+        )}
+        <textarea
+          ref={ref}
+          id={inputId}
+          rows={rows}
+          className={`w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 text-sm rounded-lg border ${
+            error ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 dark:border-slate-700 focus:ring-blue-500 focus:border-blue-500'
+          } placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 transition-all duration-150 ${className}`}
+          {...props}
+        />
+        {error && <p className="mt-1 text-xs text-red-500 dark:text-red-400">{error}</p>}
+      </div>
+    );
+  }
+);
+Textarea.displayName = 'Textarea';

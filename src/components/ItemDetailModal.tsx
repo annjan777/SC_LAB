@@ -70,14 +70,14 @@ export default function ItemDetailModal({
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+      <div className="sc-overlay">
         <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl flex flex-col">
           {/* Header */}
           <div className="sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-gray-200 dark:border-slate-800 px-6 py-4 flex items-center justify-between z-10">
             <div className="flex items-center gap-3">
               <Package className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
               <div>
-                <h2 className="text-xl font-bold text-gray-900 dark:text-slate-100">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
                   {item.item_name}
                 </h2>
                 <div className="flex items-center gap-2 mt-1">

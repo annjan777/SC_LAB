@@ -1,3 +1,4 @@
+import { NotificationIcon } from './ui/NotificationIcon';
 import { useEffect, useState, useRef } from 'react';
 import { Bell, Check, Archive, ExternalLink, X } from 'lucide-react';
 import { api } from '../lib/api';
@@ -111,36 +112,6 @@ export default function NotificationBell() {
     return past.toLocaleDateString();
   };
 
-  const getNotificationIcon = (type: string) => {
-    const iconClass = 'w-4 h-4';
-    switch (type) {
-      case 'purchase_request_new':
-      case 'purchase_request_approved':
-      case 'purchase_request_rejected':
-      case 'purchase_request_ordered':
-      case 'purchase_request_in_transit':
-      case 'purchase_request_received':
-      case 'purchase_request_inventory':
-        return <span className={iconClass}>🛒</span>;
-      case 'leave_request_new':
-      case 'leave_request_approved':
-      case 'leave_request_rejected':
-        return <span className={iconClass}>📅</span>;
-      case 'work_assigned':
-      case 'work_comment':
-      case 'work_needs_attention':
-      case 'work_completed':
-        return <span className={iconClass}>💼</span>;
-      case 'problem_reported':
-        return <span className={iconClass}>⚠️</span>;
-      case 'support_requested':
-        return <span className={iconClass}>🆘</span>;
-      case 'progress_updated':
-        return <span className={iconClass}>📊</span>;
-      default:
-        return <Bell className={iconClass} />;
-    }
-  };
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -205,7 +176,7 @@ export default function NotificationBell() {
                   >
                     <div className="flex items-start gap-3">
                       <div className="flex-shrink-0 mt-1">
-                        {getNotificationIcon(notification.type)}
+                        <NotificationIcon type={notification.type} size="sm" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2">

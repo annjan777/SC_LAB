@@ -146,10 +146,10 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="sc-overlay">
       <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-gray-200 dark:border-slate-800 px-6 py-4 flex justify-between items-center z-10">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-slate-100">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
             {facility ? 'Edit Facility' : 'Add New Facility'}
           </h2>
           <button
@@ -208,7 +208,7 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="sc-field"
                   />
                 </div>
 
@@ -220,7 +220,7 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
                     type="text"
                     value={formData.make_model}
                     onChange={(e) => setFormData({ ...formData, make_model: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="sc-field"
                   />
                 </div>
               </div>
@@ -233,7 +233,7 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
                   value={formData.specifications}
                   onChange={(e) => setFormData({ ...formData, specifications: e.target.value })}
                   rows={3}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                  className="sc-field"
                   placeholder="Technical specifications and details..."
                 />
               </div>
@@ -250,7 +250,7 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
                     type="text"
                     value={formData.serial_number}
                     onChange={(e) => setFormData({ ...formData, serial_number: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="sc-field"
                   />
                 </div>
 
@@ -262,7 +262,7 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
                     type="text"
                     value={formData.asset_tag}
                     onChange={(e) => setFormData({ ...formData, asset_tag: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="sc-field"
                   />
                 </div>
               </div>
@@ -280,7 +280,7 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
                     value={formData.project_code}
                     onChange={(e) => setFormData({ ...formData, project_code: e.target.value })}
                     placeholder="e.g. PRJ-2026-001"
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="sc-field"
                   />
                 </div>
 
@@ -293,7 +293,7 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
                     value={formData.funded_by}
                     onChange={(e) => setFormData({ ...formData, funded_by: e.target.value })}
                     placeholder="e.g. DST-SERB, Institute Grant"
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="sc-field"
                   />
                 </div>
               </div>
@@ -311,7 +311,7 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
                     required
                     value={formData.location}
                     onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="sc-field"
                     placeholder="Building, Room, etc."
                   />
                 </div>
@@ -324,7 +324,7 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
                     required
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="sc-field"
                   >
                     <option value="operational">Operational</option>
                     <option value="under_maintenance">Under Maintenance</option>
@@ -348,7 +348,7 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
                     placeholder="e.g. 25"
                     value={formData.capacity}
                     onChange={(e) => setFormData({ ...formData, capacity: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="sc-field"
                   />
                 </div>
 
@@ -361,7 +361,7 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
                     placeholder="e.g. Projector, Video Conferencing, High Voltage Power, Soldering Stations"
                     value={formData.features}
                     onChange={(e) => setFormData({ ...formData, features: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="sc-field"
                   />
                   <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
                     Separate multiple features with commas. They will be displayed as badge tags.
@@ -379,7 +379,7 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
                 <select id="fac-field-12"
                   value={formData.assigned_to_user_id}
                   onChange={(e) => setFormData({ ...formData, assigned_to_user_id: e.target.value })}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                  className="sc-field"
                 >
                   <option value="">Unassigned</option>
                   {users.map((user) => (
@@ -402,7 +402,7 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
                     type="text"
                     value={formData.vendor_name}
                     onChange={(e) => setFormData({ ...formData, vendor_name: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="sc-field"
                   />
                 </div>
 
@@ -414,7 +414,7 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
                     type="text"
                     value={formData.vendor_contact}
                     onChange={(e) => setFormData({ ...formData, vendor_contact: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="sc-field"
                     placeholder="+1 (555) 123-4567"
                   />
                 </div>
@@ -432,7 +432,7 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
                     type="date"
                     value={formData.warranty_end_date}
                     onChange={(e) => setFormData({ ...formData, warranty_end_date: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="sc-field"
                   />
                 </div>
 
@@ -444,7 +444,7 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
                     type="date"
                     value={formData.last_maintenance_date}
                     onChange={(e) => setFormData({ ...formData, last_maintenance_date: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="sc-field"
                   />
                 </div>
               </div>
@@ -460,7 +460,7 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
                   type="url"
                   value={formData.user_manual_url}
                   onChange={(e) => setFormData({ ...formData, user_manual_url: e.target.value })}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                  className="sc-field"
                   placeholder="https://example.com/manual.pdf"
                 />
               </div>

@@ -69,6 +69,26 @@ html.dark {
 }
 
 @layer components {
+  /* Shared dialog backdrop: same dimming everywhere. */
+  .sc-overlay {
+    @apply fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50;
+  }
+
+  /* Shared form field (matches components/ui Input/Select): one height, border, radius and focus ring everywhere. */
+  .sc-field {
+    @apply w-full px-3.5 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 text-sm rounded-lg border border-gray-300 dark:border-slate-700 placeholder-gray-400 dark:placeholder-slate-500 transition-colors duration-150;
+  }
+  .sc-field:focus {
+    @apply outline-none ring-2 ring-blue-500 border-blue-500;
+  }
+  .sc-field:disabled {
+    @apply opacity-60 cursor-not-allowed;
+  }
+  input.sc-field:not([type='checkbox']):not([type='radio']),
+  select.sc-field {
+    @apply h-10;
+  }
+
   /* Centralized Typography Hierarchy */
   .sc-page-title {
     font-size: 28px;
@@ -480,3 +500,8 @@ html.dark .text-teal-700 {
 
 /* Modals rendered inside a space-y-* container must not inherit its top margin (it leaves a strip above the overlay). */
 [class*="space-y-"] > .fixed.inset-0 { margin-top: 0 !important; }
+
+/* Project Tracker: gentle fade when switching projects or tabs */
+@keyframes pt-fade-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+.pt-fade-in { animation: pt-fade-in 150ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .pt-fade-in { animation: none; } }

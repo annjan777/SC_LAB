@@ -4,6 +4,34 @@ import { query, transaction } from '../config/database.js';
 import { authenticate } from '../middleware/auth.js';
 import { sanitizeIdentifier } from '../utils/sqlSanitizer.js';
 import { notifyWorkComment } from '../services/workNotificationService.js';
+import { getProjectAccess } from '../services/projectAccess.js';
+
+/**
+ * Which project a work item belongs to. An explicit project_id must be one the owner may submit progress to
+ * (admins and work managers may file work under any project). Without an id, a project name that exactly
+ * matches one project the requester may submit to is linked too (older clients, AI connector); anything
+ * else is an "Others" entry with no project.
+ */
+async function resolveWorkProject(req: Request, projectId: any, projectName: any): Promise<{ error?: string; project_id?: string | null; project_name?: string }> {
+  const u = req.user!;
+  const manager = u.user_role === 'admin' || u.user_role === 'super_admin' || u.permissions.has('manage_work_cycles');
+  if (projectId !== undefined && projectId !== null && projectId !== '') {
+    if (!isUuid(projectId)) return { error: 'Invalid project' };
+    const access = await getProjectAccess(u, projectId);
+    if (!access || !access.can_view) return { error: 'Project not found' };
+    if (!access.can_submit_progress && !manager) return { error: 'You are not allowed to submit work to this project' };
+    const p = await query('SELECT project_title FROM projects WHERE id = $1', [projectId]);
+    return { project_id: projectId, project_name: p.rows[0].project_title };
+  }
+  if (typeof projectName === 'string' && projectName.trim()) {
+    const m = await query('SELECT id FROM projects WHERE LOWER(TRIM(project_title)) = LOWER(TRIM($1))', [projectName]);
+    if (m.rows.length === 1) {
+      const access = await getProjectAccess(u, m.rows[0].id);
+      if (access && (access.can_submit_progress || manager)) return { project_id: m.rows[0].id, project_name: String(projectName).trim() };
+    }
+  }
+  return { project_id: null };
+}
 
 const router = Router();
 
@@ -105,6 +133,11 @@ function validateWorkInput(body: any, opts: { requireTitle: boolean }): string |
       if (m.status !== undefined && m.status !== null && m.status !== '' && !MILESTONE_STATUSES.includes(m.status)) {
         return `Milestone status must be one of: ${MILESTONE_STATUSES.join(', ')}`;
       }
+      // A new milestone entered as delayed must say why (rows with an id were checked when they changed).
+      // Entering one as already completed needs no justification.
+      if (!m.id && !m.is_completed && m.status === 'delayed' && !(typeof m.justification === 'string' && m.justification.trim())) {
+        return `A justification is required for milestone "${title}" because it is marked delayed.`;
+      }
     }
   }
   return null;
@@ -144,7 +177,55 @@ function mapWorkRow(row: any) {
 // progress entry, so overall progress always reflects milestones — rising as they're checked
 // off, falling back down if one is unchecked. No-ops when a work item has no milestones, since
 // there's nothing to derive a ratio from (manual progress updates remain the only signal then).
-async function recalculateProgressFromMilestones(client: { query: (text: string, params?: any[]) => Promise<any> }, workId: string) {
+/**
+ * Work milestone completion -> project "Achieved to Date". Runs inside the caller's transaction after any
+ * milestone status change. Each completion event of a milestone on a work item linked to a project adds one
+ * timeline entry (source_type 'work_milestone', completion_seq = event number); the row update is guarded by
+ * completion_recorded so retries and concurrent requests cannot add a second entry. Reopening marks the latest
+ * entry reopened (kept for history); completing again adds a new entry. Project-level milestones are never touched.
+ */
+export async function recordMilestoneCompletions(
+  db: { query: (text: string, params?: any[]) => Promise<any> },
+  workId: string,
+  actorId: string | null
+) {
+  const reopened = await db.query(
+    `UPDATE work_milestones SET completion_recorded = false
+     WHERE work_id = $1 AND status <> 'completed' AND completion_recorded RETURNING id`,
+    [workId]
+  );
+  if (reopened.rows.length > 0) {
+    await db.query(
+      `UPDATE project_achievements SET reopened_at = now(), updated_at = now()
+       WHERE source_type = 'work_milestone' AND reopened_at IS NULL AND source_milestone_id = ANY($1::uuid[])`,
+      [reopened.rows.map((r: any) => r.id)]
+    );
+  }
+  const completed = await db.query(
+    `UPDATE work_milestones SET completion_recorded = true, completion_count = completion_count + 1
+     WHERE work_id = $1 AND status = 'completed' AND NOT completion_recorded
+     RETURNING id, title, completion_count`,
+    [workId]
+  );
+  if (completed.rows.length === 0) return;
+  const w = (await db.query('SELECT project_id, issue_key, work_title, user_id FROM assigned_works WHERE id = $1', [workId])).rows[0];
+  if (!w?.project_id) return; // "Others" work items have no project timeline
+  const who = actorId || w.user_id;
+  const author = (await db.query('SELECT full_name FROM user_profiles WHERE id = $1', [who])).rows[0]?.full_name || 'Lab Member';
+  for (const m of completed.rows) {
+    await db.query(
+      `INSERT INTO project_achievements (project_id, user_id, author_name, message, source_type, source_milestone_id,
+         source_work_id, completion_seq, completed_at, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, 'work_milestone', $5, $6, $7, now(), now(), now())
+       ON CONFLICT (source_milestone_id, completion_seq) WHERE source_type = 'work_milestone' DO NOTHING`,
+      [w.project_id, who, author, `Completed milestone "${m.title}" (${w.issue_key} · ${w.work_title})`, m.id, workId, m.completion_count]
+    );
+  }
+  await db.query('UPDATE projects SET last_weekly_update = CURRENT_DATE, updated_at = now() WHERE id = $1', [w.project_id]);
+}
+
+async function recalculateProgressFromMilestones(client: { query: (text: string, params?: any[]) => Promise<any> }, workId: string, actorId: string | null = null) {
+  await recordMilestoneCompletions(client, workId, actorId);
   const milestonesResult = await client.query(
     'SELECT status, justification_status FROM work_milestones WHERE work_id = $1',
     [workId]
@@ -378,9 +459,23 @@ router.get('/', authenticate, async (req: Request, res: Response) => {
         up.department,
         up.email AS user_email,
         (SELECT COUNT(*)::int FROM milestone_change_requests WHERE work_id = aw.id AND status = 'pending') AS pending_milestone_requests_count,
-        (SELECT COUNT(*)::int FROM work_dependencies wd JOIN assigned_works dep ON dep.id = wd.depends_on_work_id WHERE wd.work_id = aw.id AND dep.priority = 'code_red' AND dep.admin_status NOT IN ('completed', 'approved')) AS blocked_by_code_red_count
+        (SELECT COUNT(*)::int FROM work_dependencies wd JOIN assigned_works dep ON dep.id = wd.depends_on_work_id WHERE wd.work_id = aw.id AND dep.priority = 'code_red' AND dep.admin_status NOT IN ('completed', 'approved')) AS blocked_by_code_red_count,
+        (SELECT COUNT(*)::int FROM work_problems wp WHERE wp.work_id = aw.id AND wp.status NOT IN ('resolved', 'closed')) AS open_problems_count,
+        COALESCE(lp.completion_percentage, 0) AS completion_percentage,
+        CASE
+          WHEN EXISTS (
+            SELECT 1 FROM work_milestones wm
+            WHERE wm.work_id = aw.id AND wm.status = 'delayed'
+              AND (wm.justification_status IS NULL OR wm.justification_status != 'approved')
+          ) THEN 'delayed'
+          ELSE COALESCE(lp.status, 'not_started')
+        END AS latest_status
       FROM assigned_works aw
       LEFT JOIN user_profiles up ON up.id = aw.user_id
+      LEFT JOIN LATERAL (
+        SELECT pu.status, pu.completion_percentage FROM progress_updates pu
+        WHERE pu.work_id = aw.id ORDER BY pu.update_date DESC, pu.created_at DESC LIMIT 1
+      ) lp ON true
     `;
 
     if (conditions.length > 0) {
@@ -392,6 +487,30 @@ router.get('/', authenticate, async (req: Request, res: Response) => {
     res.json(result.rows.map(mapWorkRow));
   } catch (err: any) {
     console.error(err); res.status(500).json({ error: 'Internal Server Error' });
+  }
+});
+
+
+// GET /api/work/project-options - projects offered in the work-entry Project dropdown.
+// Admins / work-cycle managers get every project; everyone else only the projects they belong to
+// (team member, creator, or named PI / POC). Free text ("Others") is still accepted on save.
+router.get('/project-options', authenticate, async (req: Request, res: Response) => {
+  try {
+    // Admins / work managers can file work under any project; members only where they may submit progress.
+    const all = canManage(req, 'manage_work_cycles');
+    const result = all
+      ? await query('SELECT p.id, p.project_title, p.tracker_id, p.status FROM projects p ORDER BY p.project_title')
+      : await query(
+          `SELECT p.id, p.project_title, p.tracker_id, p.status
+           FROM project_members pm JOIN projects p ON p.id = pm.project_id
+           WHERE pm.user_id = $1 AND pm.can_view AND pm.can_submit_progress
+           ORDER BY p.project_title`,
+          [req.user!.id]
+        );
+    res.json(result.rows);
+  } catch (err: any) {
+    console.error('[WORK] project-options error:', err);
+    res.status(500).json({ error: 'Failed to load projects' });
   }
 });
 
@@ -532,17 +651,20 @@ router.post('/', authenticate, async (req: Request, res: Response) => {
       }
     }
 
+    const link = await resolveWorkProject(req, req.body.project_id, project_name);
+    if (link.error) return res.status(400).json({ error: link.error });
+
     const isCodeRed = priority === 'code_red';
     const createdWork = await transaction(async (client) => {
       const workResult = await client.query(
         `INSERT INTO assigned_works
-           (user_id, assigned_by_user_id, project_name, assigned_by, work_title, description, start_date, end_date, priority, issue_type, code_red_activated_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+           (user_id, assigned_by_user_id, project_name, assigned_by, work_title, description, start_date, end_date, priority, issue_type, code_red_activated_at, project_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
          RETURNING *`,
         [
           ownerId,
           assignedByUserId,
-          project_name,
+          link.project_name || project_name,
           finalAssignedBy,
           work_title,
           description,
@@ -551,6 +673,7 @@ router.post('/', authenticate, async (req: Request, res: Response) => {
           priority || 'medium',
           issue_type || 'task',
           isCodeRed ? new Date() : null,
+          link.project_id,
         ]
       );
 
@@ -586,17 +709,20 @@ router.post('/', authenticate, async (req: Request, res: Response) => {
         const title = milestone.milestone_description || milestone.title;
         if (!title || !milestone.target_date) continue;
         await client.query(
-          `INSERT INTO work_milestones (work_id, title, target_date, expected_outcome, status)
-           VALUES ($1,$2,$3,$4,$5)`,
+          `INSERT INTO work_milestones (work_id, title, target_date, expected_outcome, status, justification)
+           VALUES ($1,$2,$3,$4,$5,$6)`,
           [
             work.id,
             title,
             milestone.target_date,
             milestone.expected_outcome || null,
             milestone.is_completed ? 'completed' : (milestone.status || 'pending'),
+            typeof milestone.justification === 'string' && milestone.justification.trim() ? milestone.justification.trim() : null,
           ]
         );
       }
+
+      await recordMilestoneCompletions(client, work.id, currentUserId);
 
       const completion = Number.isFinite(Number(initial_percentage)) ? Number(initial_percentage) : 0;
       if (initial_status || progress_notes || completion > 0) {
@@ -704,6 +830,18 @@ router.put('/:id', authenticate, async (req: Request, res: Response) => {
     }
     if (fields.issue_type === null || fields.issue_type === '') delete fields.issue_type;
     if (fields.priority === null || fields.priority === '') delete fields.priority;
+
+    if (req.body.project_id !== undefined || fields.project_name !== undefined) {
+      const sameProject = req.body.project_id !== undefined
+        ? req.body.project_id === prevWork?.project_id
+        : String(fields.project_name ?? '').trim() === String(prevWork?.project_name ?? '').trim();
+      if (!sameProject) {
+        const link = await resolveWorkProject(req, req.body.project_id, fields.project_name ?? prevWork?.project_name);
+        if (link.error) return res.status(400).json({ error: link.error });
+        fields.project_id = link.project_id;
+        if (link.project_name) fields.project_name = link.project_name;
+      }
+    }
 
     // Work assigned by someone else: its dates and priority are owned by the supervisor.
     const assignedBySomeoneElse = Boolean(
@@ -850,21 +988,22 @@ router.put('/:id', authenticate, async (req: Request, res: Response) => {
             );
           } else {
             await client.query(
-              `INSERT INTO work_milestones (work_id, title, target_date, expected_outcome, status)
-               VALUES ($1,$2,$3,$4,$5)`,
+              `INSERT INTO work_milestones (work_id, title, target_date, expected_outcome, status, justification)
+               VALUES ($1,$2,$3,$4,$5,$6)`,
               [
                 req.params.id,
                 title,
                 milestone.target_date,
                 milestone.expected_outcome || null,
                 milestone.is_completed ? 'completed' : (milestone.status || 'pending'),
+                typeof milestone.justification === 'string' && milestone.justification.trim() ? milestone.justification.trim() : null,
               ]
             );
           }
         }
 
         if (milestones.length > 0 || deletedMilestoneIds.length > 0) {
-          await recalculateProgressFromMilestones(client, req.params.id);
+          await recalculateProgressFromMilestones(client, req.params.id, req.user!.id);
         }
       } else if (proposalToSubmit) {
         // Regular user modified milestones:
@@ -1035,7 +1174,7 @@ router.post('/:id/milestones', authenticate, async (req: Request, res: Response)
          VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
         [req.params.id, String(title).trim(), target_date || null, status || 'pending', justification || null, justification_linked_work_id || null]
       );
-      await recalculateProgressFromMilestones(client, req.params.id);
+      await recalculateProgressFromMilestones(client, req.params.id, req.user!.id);
       return inserted;
     });
     res.status(201).json(result.rows[0]);
@@ -1181,7 +1320,8 @@ router.put('/:id/milestones/:milestoneId', authenticate, async (req: Request, re
           : targetDate
           ? String(targetDate).split('T')[0]
           : null;
-      const todayStr = new Date().toISOString().split('T')[0];
+      // Same calendar day the overdue sync uses (database CURRENT_DATE), not the UTC date, which lags IST until 05:30.
+      const todayStr = (await query('SELECT CURRENT_DATE::text AS d')).rows[0].d;
       if (targetDateStr && targetDateStr < todayStr && !isAdmin && !isManager) {
         return res.status(400).json({
           error: `Cannot reset milestone to Pending: Target date (${targetDateStr}) has passed. Overdue milestones remain Delayed until completed or rescheduled via Admin Revision.`
@@ -1214,6 +1354,13 @@ router.put('/:id/milestones/:milestoneId', authenticate, async (req: Request, re
     values.push(req.params.milestoneId, req.params.id);
 
     const result = await transaction(async (client) => {
+      // Serialise updates of one milestone: a retried or double-clicked "complete" that lost the race is a
+      // no-op, so the completion is written (and logged) once.
+      const locked = await client.query('SELECT * FROM work_milestones WHERE id = $1 AND work_id = $2 FOR UPDATE', [req.params.milestoneId, req.params.id]);
+      if (wantsComplete && locked.rows[0]?.status === 'completed' &&
+          milestone_description === undefined && title === undefined && expected_outcome === undefined && target_date === undefined) {
+        return locked;
+      }
       const updated = await client.query(
         `UPDATE work_milestones
          SET ${setClause}, updated_at = now()
@@ -1294,7 +1441,7 @@ router.put('/:id/milestones/:milestoneId', authenticate, async (req: Request, re
       }
 
       if (fields.status !== undefined) {
-        await recalculateProgressFromMilestones(client, req.params.id);
+        await recalculateProgressFromMilestones(client, req.params.id, req.user!.id);
       }
 
       await logWorkActivity(
@@ -1332,7 +1479,7 @@ router.delete('/:id/milestones/:milestoneId', authenticate, async (req: Request,
 
     await transaction(async (client) => {
       await client.query('DELETE FROM work_milestones WHERE id = $1 AND work_id = $2', [req.params.milestoneId, req.params.id]);
-      await recalculateProgressFromMilestones(client, req.params.id);
+      await recalculateProgressFromMilestones(client, req.params.id, req.user!.id);
     });
 
     res.json({ message: 'Milestone deleted' });
@@ -1422,7 +1569,7 @@ router.put('/:id/milestones/:milestoneId/review-justification', authenticate, as
         );
       }
 
-      await recalculateProgressFromMilestones(client, req.params.id);
+      await recalculateProgressFromMilestones(client, req.params.id, req.user!.id);
 
       return updated.rows[0];
     });
@@ -2062,7 +2209,7 @@ router.put('/:id/milestone-change-requests/:requestId/review', authenticate, asy
           }
         }
 
-        await recalculateProgressFromMilestones(client, req.params.id);
+        await recalculateProgressFromMilestones(client, req.params.id, req.user!.id);
       }
 
       const updated = await client.query(

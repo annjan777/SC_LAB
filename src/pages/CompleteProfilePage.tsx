@@ -228,14 +228,14 @@ export default function CompleteProfilePage() {
         </div>
 
         {error && (
-          <div className="flex items-center space-x-3 bg-rose-500/10 border border-rose-500/30 text-rose-300 px-5 py-4 rounded-xl mb-6">
+          <div className="flex items-center space-x-3 bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 px-5 py-4 rounded-xl mb-6">
             <AlertCircle className="w-5 h-5 shrink-0" />
             <p className="text-sm">{error}</p>
           </div>
         )}
 
         {success && (
-          <div className="flex items-center space-x-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 px-5 py-4 rounded-xl mb-6">
+          <div className="flex items-center space-x-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 px-5 py-4 rounded-xl mb-6">
             <CheckCircle2 className="w-5 h-5 shrink-0" />
             <p className="text-sm font-medium">Profile confirmed successfully! Redirecting to your dashboard...</p>
           </div>
@@ -252,7 +252,7 @@ export default function CompleteProfilePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Full Name <span className="text-rose-400">*</span>
+                  Full Name <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <input
                   type="text"
@@ -266,7 +266,7 @@ export default function CompleteProfilePage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Phone Number <span className="text-rose-400">*</span>
+                  Phone Number <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
@@ -285,7 +285,7 @@ export default function CompleteProfilePage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Designation <span className="text-rose-400">*</span>
+                  Designation <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <input
                   type="text"
@@ -299,7 +299,7 @@ export default function CompleteProfilePage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Reporting Manager <span className="text-rose-400">*</span>
+                  Reporting Manager <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <input
                   type="text"
@@ -313,7 +313,7 @@ export default function CompleteProfilePage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Project PI / Coordinator <span className="text-rose-400">*</span>
+                  Project PI / Coordinator <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <input
                   type="text"
@@ -337,7 +337,7 @@ export default function CompleteProfilePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Project Name <span className="text-rose-400">*</span>
+                  Project Name <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <input
                   type="text"
@@ -351,7 +351,7 @@ export default function CompleteProfilePage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Project Code <span className="text-rose-400">*</span>
+                  Project Code <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <input
                   type="text"
@@ -365,7 +365,7 @@ export default function CompleteProfilePage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Project Start Date <span className="text-rose-400">*</span>
+                  Project Start Date <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <input
                   type="date"
@@ -378,7 +378,7 @@ export default function CompleteProfilePage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Project End Date <span className="text-rose-400">*</span>
+                  Project End Date <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <input
                   type="date"
@@ -391,7 +391,7 @@ export default function CompleteProfilePage() {
 
               <div className="sm:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Project Tenure <span className="text-rose-400">*</span>
+                  Project Tenure <span className="text-rose-600 dark:text-rose-400">*</span>
                   <span className="text-xs text-gray-500 ml-2 font-normal">(Auto-calculated from dates, or editable)</span>
                 </label>
                 <input
@@ -406,7 +406,7 @@ export default function CompleteProfilePage() {
 
               <div className="sm:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Project Role / Responsibility <span className="text-rose-400">*</span>
+                  Project Role / Responsibility <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <input
                   type="text"
@@ -430,7 +430,7 @@ export default function CompleteProfilePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Staff Contract Start Date <span className="text-rose-400">*</span>
+                  Staff Contract Start Date <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <input
                   type="date"
@@ -443,7 +443,7 @@ export default function CompleteProfilePage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Staff Contract End Date <span className="text-rose-400">*</span>
+                  Staff Contract End Date <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <input
                   type="date"
@@ -456,7 +456,7 @@ export default function CompleteProfilePage() {
 
               <div className="sm:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Contract Tenure <span className="text-rose-400">*</span>
+                  Contract Tenure <span className="text-rose-600 dark:text-rose-400">*</span>
                   <span className="text-xs text-gray-500 ml-2 font-normal">(Auto-calculated from dates, or editable)</span>
                 </label>
                 <input
@@ -471,7 +471,7 @@ export default function CompleteProfilePage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Current Status <span className="text-rose-400">*</span>
+                  Current Status <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <select
                   required
@@ -491,7 +491,7 @@ export default function CompleteProfilePage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Contract Status <span className="text-rose-400">*</span>
+                  Contract Status <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <select
                   required
@@ -511,7 +511,7 @@ export default function CompleteProfilePage() {
 
               <div className="sm:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Remarks (Staff) <span className="text-rose-400">*</span>
+                  Remarks (Staff) <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <textarea
                   required
@@ -530,7 +530,7 @@ export default function CompleteProfilePage() {
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center space-x-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-medium px-8 py-3.5 rounded-xl shadow-lg shadow-blue-500/25 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="inline-flex items-center space-x-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-gray-900 dark:text-white font-medium px-8 py-3.5 rounded-xl shadow-lg shadow-blue-500/25 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <ShieldCheck className="w-5 h-5" />
               <span>{loading ? 'Saving Profile...' : 'Confirm & Complete Profile'}</span>

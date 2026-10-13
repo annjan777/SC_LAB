@@ -201,7 +201,7 @@ export default function ProposalPreviewModal({
     : 'Document';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-sm animate-fadeIn">
+    <div className="sc-overlay p-3 sm:p-5">
       <div
         className="relative flex flex-col w-full max-w-6xl h-[92vh] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-800 overflow-hidden"
         onClick={(e) => e.stopPropagation()}

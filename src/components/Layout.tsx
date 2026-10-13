@@ -25,6 +25,7 @@ import {
   FolderOpen,
   FolderKanban,
   Briefcase,
+  BarChart3,
   Bot,
 } from 'lucide-react';
 
@@ -53,6 +54,7 @@ export default function Layout({ children }: LayoutProps) {
     { icon: ClipboardList, label: 'Work Overview', path: '/work-overview', permissions: ['view_work', 'create_work', 'edit_work'] as const, hideIfAdmin: true },
     { icon: FolderKanban, label: 'Project Tracker', path: '/projects', permissions: ['view_projects', 'create_projects', 'edit_projects'] as const },
     { icon: Briefcase, label: 'My Projects', path: '/my-projects', permissions: [] },
+    { icon: BarChart3, label: 'Project Progress', path: '/project-progress', permissions: ['view_project_progress'] as const },
     { icon: Warehouse, label: 'Facilities', path: '/facilities', permissions: ['view_facilities', 'create_facilities', 'edit_facilities', 'delete_facilities'] as const },
     { icon: Package, label: 'Inventory', path: '/inventory', permissions: ['view_inventory', 'create_inventory', 'edit_inventory', 'delete_inventory'] as const },
     { icon: ShoppingCart, label: 'Procurement', path: '/admin/procurement', permissions: ['view_procurement', 'manage_procurement', 'approve_procurement'] as const },
@@ -197,7 +199,7 @@ export default function Layout({ children }: LayoutProps) {
 
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-30 lg:hidden"
+          className="sc-overlay z-30 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -208,7 +210,8 @@ export default function Layout({ children }: LayoutProps) {
           <ThemeToggle />
           <NotificationBell />
         </header>
-        <main className="pt-20 lg:pt-8 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto pb-16">{children}</main>
+        {/* Project Tracker is a master-detail workspace, so it uses the full width */}
+        <main className={`pt-20 lg:pt-8 p-4 sm:p-6 lg:p-8 mx-auto pb-28 ${['/dashboard', '/projects', '/my-projects', '/project-progress', '/work-overview', '/admin/work-overview'].includes(location.pathname) ? 'max-w-none' : 'max-w-7xl'}`}>{children}</main>
       </div>
 
       <SkillReminderModal />

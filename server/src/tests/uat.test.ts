@@ -24,6 +24,8 @@ function record(suite: string, name: string, condition: boolean, details = '') {
 }
 
 async function runUATSuite() {
+  // The suite edits one existing member's name/department to probe authorisation; put them back exactly as found.
+  let originalUser: { id: string; full_name: string | null; department: string | null } | null = null;
   console.log('========================================================================');
   console.log('   SC LAB PORTAL — REAL HTTP / RBAC SECURITY ACCEPTANCE TEST (UAT)      ');
   console.log('========================================================================\n');
@@ -47,6 +49,7 @@ async function runUATSuite() {
       throw new Error('No regular user found in database');
     }
     const regularUser = userRes.rows[0];
+    originalUser = { id: regularUser.id, full_name: regularUser.full_name, department: regularUser.department };
 
     // Admin role
     const adminRoleRes = await query("SELECT id FROM roles WHERE name = 'admin' LIMIT 1");
@@ -467,7 +470,7 @@ async function runUATSuite() {
 
     // Cleanup
     await query('DELETE FROM assigned_works WHERE id = $1', [victimWorkId]);
-    await query("UPDATE user_profiles SET full_name = 'Annjan Member' WHERE id = $1", [regularUser.id]);
+    await query('UPDATE user_profiles SET full_name = $1 WHERE id = $2', [originalUser.full_name, regularUser.id]);
 
     // -------------------------------------------------------------------------
     // BUG-09: Robustness Gaps (SCL-23)
@@ -576,11 +579,10 @@ async function runUATSuite() {
     process.exitCode = 1;
   } finally {
     try {
-      const userRes = await query("SELECT id, full_name FROM user_profiles WHERE user_role = 'user' AND email = 'annjan7777@gmail.com' LIMIT 1");
-      if (userRes.rows.length > 0 && userRes.rows[0].full_name === 'Regular User Attacking') {
-        await query("UPDATE user_profiles SET full_name = 'Annjan Member', department = NULL WHERE id = $1", [userRes.rows[0].id]);
+      if (originalUser) {
+        await query('UPDATE user_profiles SET full_name = $1, department = $2 WHERE id = $3', [originalUser.full_name, originalUser.department, originalUser.id]);
       }
-    } catch (_) {}
+    } catch { /* best-effort cleanup */ }
     await pool.end();
   }
 }

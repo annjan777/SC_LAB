@@ -52,6 +52,10 @@ interface WorkEntryDetailModalProps {
   onUpdateProgress: () => void;
   onReportProblem: () => void;
   onRefresh: () => void;
+  /** Render as an embedded details pane (master-detail pages) instead of a popup. */
+  inline?: boolean;
+  /** Extra header buttons, e.g. the admin review action. */
+  headerActions?: React.ReactNode;
 }
 
 interface ProgressUpdate {
@@ -98,6 +102,8 @@ export default function WorkEntryDetailModal({
   onUpdateProgress,
   onReportProblem,
   onRefresh,
+  inline = false,
+  headerActions,
 }: WorkEntryDetailModalProps) {
   const { user, profile, hasPermission } = useAuth();
   const isAdmin = profile?.user_role === 'admin' || profile?.user_role === 'super_admin';
@@ -126,7 +132,7 @@ export default function WorkEntryDetailModal({
   const [newComment, setNewComment] = useState('');
   const [submittingComment, setSubmittingComment] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'milestones' | 'dependencies' | 'activity' | 'progress' | 'problems' | 'comments'
+    'overview' | 'milestones' | 'dependencies' | 'activity' | 'progress' | 'problems' | 'comments' | 'attachments'
   >('overview');
 
   // Milestone Justification Modal state
@@ -373,11 +379,13 @@ export default function WorkEntryDetailModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-fadeIn">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border border-gray-200 dark:border-slate-800 transition-colors">
+    <div className={inline ? 'h-full min-h-0' : 'fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-fadeIn'}>
+      <div className={inline
+        ? 'bg-white dark:bg-slate-900 rounded-xl h-full flex flex-col overflow-hidden border border-gray-200 dark:border-slate-800 shadow-sm pt-fade-in'
+        : 'bg-white dark:bg-slate-900 rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border border-gray-200 dark:border-slate-800 transition-colors'}>
         {/* Header Bar */}
         <div className="border-b border-gray-200 dark:border-slate-800 px-6 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-50/70 dark:bg-slate-850 shrink-0">
-          <div className="flex flex-col gap-1.5 flex-1 min-w-0">
+          <div className="flex flex-col gap-1.5 flex-1 min-w-0 w-full">
             <div className="flex flex-wrap items-center gap-2">
               <IssueKeyTag issueKey={work?.issue_key} />
               <IssueTypeBadge type={work?.issue_type} />
@@ -416,7 +424,7 @@ export default function WorkEntryDetailModal({
               )}
             </div>
 
-            <h2 className="text-xl font-bold text-gray-900 dark:text-slate-100 truncate">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100 truncate">
               {work?.work_title || work?.project_name || 'Work Entry Details'}
             </h2>
             <div className="text-xs text-gray-500 dark:text-slate-400 flex flex-wrap items-center gap-2">
@@ -446,6 +454,7 @@ export default function WorkEntryDetailModal({
             >
               <Edit2 className="h-4 w-4" />
             </button>
+            {headerActions}
             {onDelete && canDelete && (
               <button
                 onClick={onDelete}
@@ -455,12 +464,15 @@ export default function WorkEntryDetailModal({
                 <Trash2 className="h-4 w-4" />
               </button>
             )}
-            <button
-              onClick={onClose}
-              className="p-2 text-gray-400 hover:text-gray-600 rounded-lg transition"
-            >
-              <X className="h-5 w-5" />
-            </button>
+            {!inline && (
+              <button
+                onClick={onClose}
+                aria-label="Close"
+                className="p-2 text-gray-400 hover:text-gray-600 rounded-lg transition"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -561,6 +573,28 @@ export default function WorkEntryDetailModal({
             </button>
             <button
               type="button"
+              onClick={() => setActiveTab('comments')}
+              className={`py-3 px-1 border-b-2 font-medium text-xs sm:text-sm transition cursor-pointer ${
+                activeTab === 'comments'
+                  ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold'
+                  : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200'
+              }`}
+            >
+              Comments ({adminComments.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('attachments')}
+              className={`py-3 px-1 border-b-2 font-medium text-xs sm:text-sm transition cursor-pointer ${
+                activeTab === 'attachments'
+                  ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold'
+                  : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200'
+              }`}
+            >
+              Attachments
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab('progress')}
               className={`py-3 px-1 border-b-2 font-medium text-xs sm:text-sm transition cursor-pointer ${
                 activeTab === 'progress'
@@ -580,17 +614,6 @@ export default function WorkEntryDetailModal({
               }`}
             >
               Problems ({openProblems})
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('comments')}
-              className={`py-3 px-1 border-b-2 font-medium text-xs sm:text-sm transition cursor-pointer ${
-                activeTab === 'comments'
-                  ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold'
-                  : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200'
-              }`}
-            >
-              Comments ({adminComments.length})
             </button>
           </div>
         </div>
@@ -618,112 +641,141 @@ export default function WorkEntryDetailModal({
           ) : (
             <>
               {/* TAB 1: OVERVIEW */}
-              {activeTab === 'overview' && work && (
-                <div className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-blue-700">
-                        Completion Progress
-                      </span>
-                      <p className="text-2xl font-bold text-blue-900 mt-1">
-                        {latestProgress ? `${latestProgress.completion_percentage}%` : '0%'}
-                      </p>
-                      <p className="text-xs text-blue-600 mt-1">
-                        {completedMilestones} of {milestones.length} milestones completed
+              {activeTab === 'overview' && work && (() => {
+                const pct = latestProgress?.completion_percentage ?? 0;
+                const day = 86400000;
+                const start = work.start_date ? new Date(work.start_date).getTime() : null;
+                const end = work.end_date ? new Date(work.end_date).getTime() : null;
+                const now = Date.now();
+                const daysLeft = end !== null ? Math.ceil((end - now) / day) : null;
+                const elapsedPct = start !== null && end !== null && end > start
+                  ? Math.min(100, Math.max(0, Math.round(((now - start) / (end - start)) * 100)))
+                  : null;
+                const fmt = (d?: string | null) => (d ? new Date(d).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
+                const statusText = (latestProgress?.status || work.admin_status || 'not_started').replace(/_/g, ' ');
+                const rows: Array<[string, React.ReactNode]> = [
+                  ['Project', work.project_name || '—'],
+                  ['Assignee', <>{work.user_name || '—'}{work.department ? <span className="text-gray-400 dark:text-slate-500"> · {work.department}</span> : null}</>],
+                  ['Assigned by', work.assigned_by || '—'],
+                  ['Type', <IssueTypeBadge type={work.issue_type} />],
+                  ['Priority', <WorkPriorityBadge priority={work.priority} />],
+                  ['Status', <span className="capitalize">{statusText}</span>],
+                  ['Review status', <span className="capitalize">{(work.admin_status || '—').replace(/_/g, ' ')}</span>],
+                  ['Start date', fmt(work.start_date)],
+                  ['Due date', fmt(work.end_date)],
+                  ['Created', fmt(work.created_at)],
+                  ['Last updated', fmt(work.updated_at)],
+                ];
+                return (
+                <div className="space-y-5">
+                  <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+                    <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-gray-200 dark:border-slate-800">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-slate-400">Progress</span>
+                      <p className="text-2xl font-bold text-gray-900 dark:text-slate-100 mt-1">{pct}%</p>
+                      <div className="w-full bg-gray-100 dark:bg-slate-800 rounded-full h-1.5 mt-2 overflow-hidden">
+                        <div className="bg-blue-600 h-1.5 rounded-full" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-gray-200 dark:border-slate-800">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-slate-400">Milestones</span>
+                      <p className="text-2xl font-bold text-gray-900 dark:text-slate-100 mt-1">{completedMilestones}/{milestones.length}</p>
+                      <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">completed</p>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-gray-200 dark:border-slate-800">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-slate-400">Issue links</span>
+                      <p className="text-2xl font-bold text-gray-900 dark:text-slate-100 mt-1">{dependencies.length + dependents.length}</p>
+                      <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                        {work.blocked_by_code_red_count ? 'Blocked by Code-Red' : `${dependencies.length} depends · ${dependents.length} blocking`}
                       </p>
                     </div>
-
-                    <div className="bg-amber-50 p-4 rounded-xl border border-amber-100">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-amber-700">
-                        Dependencies & Links
-                      </span>
-                      <p className="text-2xl font-bold text-amber-900 mt-1">
-                        {dependencies.length} Depends / {dependents.length} Blocking
-                      </p>
-                      <p className="text-xs text-amber-700 mt-1">
-                        {work.blocked_by_code_red_count ? '🚨 Blocked by Code-Red' : 'Active dependency links'}
-                      </p>
-                    </div>
-
-                    <div className="bg-red-50 p-4 rounded-xl border border-red-100">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-red-700">
-                        Open Problems
-                      </span>
-                      <p className="text-2xl font-bold text-red-900 mt-1">{openProblems}</p>
-                      <p className="text-xs text-red-600 mt-1">
-                        {problems.length - openProblems} resolved
-                      </p>
+                    <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-gray-200 dark:border-slate-800">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-slate-400">Open problems</span>
+                      <p className={`text-2xl font-bold mt-1 ${openProblems > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-slate-100'}`}>{openProblems}</p>
+                      <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">{problems.length - openProblems} resolved</p>
                     </div>
                   </div>
 
-                  <div className="bg-white p-5 rounded-xl border border-gray-200 space-y-4 shadow-sm">
-                    <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wider">
-                      Work Specifications
-                    </h3>
-                    <div className="space-y-3">
-                      <div>
-                        <span className="text-xs font-semibold text-gray-500 uppercase">Description</span>
-                        <p className="text-sm text-gray-900 whitespace-pre-line mt-1 bg-gray-50 p-3 rounded-lg border border-gray-100">
-                          {unescapeHtml(work.description) || 'No description provided'}
-                        </p>
+                  <div className="grid grid-cols-1 2xl:grid-cols-2 gap-5">
+                    <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-gray-200 dark:border-slate-800">
+                      <h3 className="text-xs font-bold text-gray-900 dark:text-slate-100 uppercase tracking-wider mb-3">Work details</h3>
+                      <dl className="divide-y divide-gray-100 dark:divide-slate-800">
+                        {rows.map(([k, v]) => (
+                          <div key={k} className="grid grid-cols-[120px_1fr] gap-3 py-2 text-sm">
+                            <dt className="text-gray-500 dark:text-slate-400">{k}</dt>
+                            <dd className="text-gray-900 dark:text-slate-100 font-medium min-w-0 break-words">{v}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+
+                    <div className="space-y-5">
+                      <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-gray-200 dark:border-slate-800">
+                        <div className="flex items-center justify-between mb-3">
+                          <h3 className="text-xs font-bold text-gray-900 dark:text-slate-100 uppercase tracking-wider">Timeline</h3>
+                          {daysLeft !== null && pct < 100 && (
+                            <span className={`text-xs font-semibold ${daysLeft < 0 ? 'text-red-600 dark:text-red-400' : daysLeft <= 7 ? 'text-amber-600 dark:text-amber-400' : 'text-gray-500 dark:text-slate-400'}`}>
+                              {daysLeft < 0 ? `${Math.abs(daysLeft)} days overdue` : `${daysLeft} days left`}
+                            </span>
+                          )}
+                        </div>
+                        {elapsedPct !== null ? (
+                          <>
+                            <div className="relative w-full bg-gray-100 dark:bg-slate-800 rounded-full h-2">
+                              <div className="absolute inset-y-0 left-0 bg-blue-200 dark:bg-blue-900 rounded-full" style={{ width: `${elapsedPct}%` }} />
+                              <div className="absolute inset-y-0 left-0 bg-blue-600 rounded-full" style={{ width: `${Math.min(pct, 100)}%` }} />
+                            </div>
+                            <div className="flex justify-between text-[11px] text-gray-500 dark:text-slate-400 mt-1.5">
+                              <span>{fmt(work.start_date)}</span>
+                              <span>{elapsedPct}% of time elapsed · {pct}% done</span>
+                              <span>{fmt(work.end_date)}</span>
+                            </div>
+                          </>
+                        ) : (
+                          <p className="text-sm text-gray-500 dark:text-slate-400">Start and due dates are not set.</p>
+                        )}
+                        {milestones.length > 0 && (
+                          <ol className="mt-4 space-y-2">
+                            {milestones.slice(0, 5).map((m) => (
+                              <li key={m.id} className="flex items-center gap-2 text-sm">
+                                <span className={`h-2 w-2 rounded-full shrink-0 ${m.status === 'completed' || m.is_completed ? 'bg-emerald-500' : m.status === 'delayed' ? 'bg-red-500' : 'bg-gray-300 dark:bg-slate-600'}`} />
+                                <span className="flex-1 min-w-0 truncate text-gray-800 dark:text-slate-200">{m.title || m.milestone_description}</span>
+                                <span className="text-xs text-gray-500 dark:text-slate-400 shrink-0">{fmt(m.target_date)}</span>
+                              </li>
+                            ))}
+                            {milestones.length > 5 && (
+                              <li>
+                                <button type="button" onClick={() => setActiveTab('milestones')} className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                                  View all {milestones.length} milestones
+                                </button>
+                              </li>
+                            )}
+                          </ol>
+                        )}
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2">
-                        <div>
-                          <span className="text-xs font-semibold text-gray-500 uppercase">Start Date</span>
-                          <p className="text-sm font-medium text-gray-900 mt-0.5">
-                            {new Date(work.start_date).toLocaleDateString()}
-                          </p>
-                        </div>
-                        <div>
-                          <span className="text-xs font-semibold text-gray-500 uppercase">Target End</span>
-                          <p className="text-sm font-medium text-gray-900 mt-0.5">
-                            {new Date(work.end_date).toLocaleDateString()}
-                          </p>
-                        </div>
-                        <div>
-                          <span className="text-xs font-semibold text-gray-500 uppercase">Supervisor</span>
-                          <p className="text-sm font-medium text-gray-900 mt-0.5">{work.assigned_by}</p>
-                        </div>
-                        <div>
-                          <span className="text-xs font-semibold text-gray-500 uppercase">Admin Status</span>
-                          <p className="text-sm font-medium text-gray-900 mt-0.5">
-                            {work.admin_status.replace('_', ' ').toUpperCase()}
-                          </p>
-                        </div>
+                      <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-gray-200 dark:border-slate-800">
+                        <h3 className="text-xs font-bold text-gray-900 dark:text-slate-100 uppercase tracking-wider mb-2">Description</h3>
+                        <p className="text-sm text-gray-800 dark:text-slate-200 whitespace-pre-line">
+                          {unescapeHtml(work.description) || 'No description provided'}
+                        </p>
                       </div>
                     </div>
                   </div>
 
                   {latestProgress && (
-                    <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                    <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-gray-200 dark:border-slate-800">
                       <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wider">
-                          Latest Progress Update
-                        </h3>
-                        <span className="text-xs text-gray-500">
-                          {new Date(latestProgress.update_date).toLocaleDateString()}
-                        </span>
+                        <h3 className="text-xs font-bold text-gray-900 dark:text-slate-100 uppercase tracking-wider">Latest progress note</h3>
+                        <span className="text-xs text-gray-500 dark:text-slate-400">{fmt(latestProgress.update_date)}</span>
                       </div>
-                      <p className="text-sm text-gray-800 bg-gray-50 p-3 rounded-lg border border-gray-100">
-                        {latestProgress.progress_notes}
+                      <p className="text-sm text-gray-800 dark:text-slate-200 whitespace-pre-line">
+                        {latestProgress.progress_notes || 'No note added'}
                       </p>
-                      <div className="mt-3">
-                        <div className="flex justify-between text-xs text-gray-500 mb-1">
-                          <span>Completion</span>
-                          <span className="font-bold">{latestProgress.completion_percentage}%</span>
-                        </div>
-                        <div className="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
-                          <div
-                            className="bg-blue-600 h-2.5 rounded-full transition-all"
-                            style={{ width: `${latestProgress.completion_percentage}%` }}
-                          />
-                        </div>
-                      </div>
                     </div>
                   )}
                 </div>
-              )}
+                );
+              })()}
 
               {/* TAB 2: MILESTONES */}
               {activeTab === 'milestones' && (
@@ -1304,7 +1356,7 @@ export default function WorkEntryDetailModal({
                           >
                             <option value="blocks">Blocks this item</option>
                             <option value="is_blocked_by">Is blocked by this item</option>
-                            <option value="delayed_by_code_red">🚨 Delayed by Code-Red Emergency</option>
+                            <option value="delayed_by_code_red">Delayed by Code-Red Emergency</option>
                             <option value="relates_to">Relates to</option>
                           </select>
                         </div>
@@ -1510,6 +1562,20 @@ export default function WorkEntryDetailModal({
               )}
 
               {/* TAB 5: PROGRESS HISTORY */}
+              {activeTab === 'attachments' && work && (
+                <div className="bg-white dark:bg-slate-900 p-8 rounded-xl border border-dashed border-gray-300 dark:border-slate-700 text-center">
+                  <p className="text-sm font-semibold text-gray-900 dark:text-slate-100">No attachments</p>
+                  <p className="text-xs text-gray-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
+                    Work items don&apos;t store files yet. Share documents in Comments or attach them to the project in the Project Tracker.
+                  </p>
+                  {((work as any).procurement_request_ids?.length ?? 0) > 0 && (
+                    <a href="/purchases" className="inline-block mt-4 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                      {(work as any).procurement_request_ids.length} linked purchase request(s) →
+                    </a>
+                  )}
+                </div>
+              )}
+
               {activeTab === 'progress' && (
                 <div className="space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-200/70 dark:border-slate-800">

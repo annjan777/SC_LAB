@@ -157,7 +157,7 @@ function parseDateForDb(val: any): string | null {
     const d = new Date(trimmed);
     return isNaN(d.getTime()) ? null : trimmed;
   }
-  const dmyMatch = trimmed.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+  const dmyMatch = trimmed.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
   if (dmyMatch) {
     const [_, d, m, y] = dmyMatch;
     const iso = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;

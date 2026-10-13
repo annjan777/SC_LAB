@@ -139,6 +139,16 @@ export const SC_LAB_RBAC_CONFIG: RbacConfig = {
       priority: 12,
     },
 
+    // Per-project milestones and access: the routes check the caller's project ticks
+    // (can_manage_milestones / can_manage_access); global admins pass there too.
+    {
+      role: 'MEMBER',
+      resource: ['/api/projects/*/milestones', '/api/projects/*/milestones/*', '/api/projects/*/members'],
+      action: ['write', 'delete'],
+      effect: 'allow',
+      priority: 12,
+    },
+
     // Block MEMBER from Admin management & auditing endpoints
     {
       role: 'MEMBER',
@@ -283,5 +293,6 @@ export const PERMISSION_POLICIES: Record<string, PolicyRule[]> = {
   'create_projects': [{ role: '*', resource: ['/api/projects', '/api/projects/**'], action: ['write'], effect: 'allow', priority: 90 }],
   'edit_projects': [{ role: '*', resource: ['/api/projects', '/api/projects/**'], action: ['write'], effect: 'allow', priority: 90 }],
   'delete_projects': [{ role: '*', resource: ['/api/projects', '/api/projects/**'], action: ['delete'], effect: 'allow', priority: 90 }],
+  'view_project_progress': [{ role: '*', resource: ['/api/project-progress', '/api/project-progress/**'], action: ['read'], effect: 'allow', priority: 90 }],
   'add_project_achievement': [{ role: '*', resource: ['/api/projects/*/achievements', '/api/projects/**/achievements', '/api/projects/**'], action: ['write'], effect: 'allow', priority: 90 }],
 };

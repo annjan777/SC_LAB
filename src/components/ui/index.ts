@@ -12,3 +12,7 @@ export * from './FilterBar';
 export * from './Table';
 export * from './ProgressBar';
 export * from './BrandLogo';
+export * from './NotificationIcon';
+export * from './Modal';
+export * from './Alert';
+export * from './Detail';

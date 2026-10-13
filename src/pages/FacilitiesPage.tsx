@@ -167,6 +167,7 @@ export default function FacilitiesPage() {
 
       <PageHeader
         title="Lab Facilities"
+        subtitle="Rooms, labs and instruments you can book."
         action={
           canCreateFacilities ? (
             <Button

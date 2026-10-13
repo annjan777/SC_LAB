@@ -310,12 +310,12 @@ export default function ProjectFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+    <div className="sc-overlay overflow-y-auto">
       <div className="relative w-full max-w-4xl my-8 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden transition-all">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/50">
           <div>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-slate-100 flex items-center gap-2">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100 flex items-center gap-2">
               {isEditing ? 'Edit Project Tracker' : 'Create New Project'}
             </h2>
             <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
@@ -373,7 +373,7 @@ export default function ProjectFormModal({
                   value={projectCode}
                   onChange={(e) => setProjectCode(e.target.value)}
                   placeholder="e.g. PRJ-2024-01"
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="sc-field"
                 />
               </div>
 
@@ -385,7 +385,7 @@ export default function ProjectFormModal({
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="sc-field"
                 >
                   {PROJECT_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -422,7 +422,7 @@ export default function ProjectFormModal({
                   value={fundingAgency}
                   onChange={(e) => setFundingAgency(e.target.value)}
                   placeholder="e.g. DST, SERB, DRDO, Industry, Internal"
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="sc-field"
                 />
               </div>
 
@@ -600,7 +600,7 @@ export default function ProjectFormModal({
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="sc-field"
                 >
                   {PROJECT_STATUSES.map((st) => (
                     <option key={st} value={st}>
@@ -642,7 +642,7 @@ export default function ProjectFormModal({
                 <select
                   value={updateStatus}
                   onChange={(e) => setUpdateStatus(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="sc-field"
                 >
                   {UPDATE_STATUSES.map((us) => (
                     <option key={us} value={us}>
@@ -654,9 +654,9 @@ export default function ProjectFormModal({
             </div>
           </div>
 
-          {/* Section 3: Overview & 3-6 Month Plan */}
+          {/* Section 3: Overview */}
           <div className="space-y-4 pt-4 border-t border-gray-200 dark:border-slate-800">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <div>
                 <label className="block text-xs font-medium text-gray-700 dark:text-slate-300 mb-1">
                   Overview
@@ -666,22 +666,11 @@ export default function ProjectFormModal({
                   value={overview}
                   onChange={(e) => setOverview(e.target.value)}
                   placeholder="Summary of objectives, methodology, and core mission"
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="sc-field"
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-gray-700 dark:text-slate-300 mb-1">
-                  Plan (next 3–6 months)
-                </label>
-                <textarea
-                  rows={3}
-                  value={planNextPhase}
-                  onChange={(e) => setPlanNextPhase(e.target.value)}
-                  placeholder="Key planned deliverables, experiments, and next milestones"
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                />
-              </div>
+              {/* The free-text plan is replaced by Project milestones (Milestones tab); the old text is kept and shown read-only. */}
             </div>
           </div>
 
@@ -702,7 +691,7 @@ export default function ProjectFormModal({
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="sc-field"
                 />
               </div>
 
@@ -715,7 +704,7 @@ export default function ProjectFormModal({
                   type="date"
                   value={closingDate}
                   onChange={(e) => setClosingDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="sc-field"
                 />
               </div>
 
@@ -747,7 +736,7 @@ export default function ProjectFormModal({
                   type="date"
                   value={lastFunderReview}
                   onChange={(e) => setLastFunderReview(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="sc-field"
                 />
               </div>
             </div>
@@ -762,7 +751,7 @@ export default function ProjectFormModal({
                   type="date"
                   value={lastWeeklyUpdate}
                   onChange={(e) => setLastWeeklyUpdate(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="sc-field"
                 />
               </div>
 
@@ -776,7 +765,7 @@ export default function ProjectFormModal({
                   value={dataGapsFlags}
                   onChange={(e) => setDataGapsFlags(e.target.value)}
                   placeholder="Blockers, resource gaps, or risk flags"
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="sc-field"
                 />
               </div>
             </div>
@@ -802,7 +791,7 @@ export default function ProjectFormModal({
                   value={facultyLeadPi}
                   onChange={(e) => setFacultyLeadPi(e.target.value)}
                   placeholder="e.g. Prof. R. K. Sharma"
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="sc-field"
                 />
               </div>
 
@@ -816,7 +805,7 @@ export default function ProjectFormModal({
                   value={accountableOwnerPoc}
                   onChange={(e) => setAccountableOwnerPoc(e.target.value)}
                   placeholder="Project primary point of contact"
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="sc-field"
                 />
               </div>
             </div>
@@ -947,7 +936,7 @@ export default function ProjectFormModal({
                   min="0"
                   value={openActions}
                   onChange={(e) => setOpenActions(parseInt(e.target.value) || 0)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="sc-field"
                 />
               </div>
 
@@ -961,7 +950,7 @@ export default function ProjectFormModal({
                   min="0"
                   value={overdueActions}
                   onChange={(e) => setOverdueActions(parseInt(e.target.value) || 0)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="sc-field"
                 />
               </div>
 
@@ -975,7 +964,7 @@ export default function ProjectFormModal({
                   value={staffOnPayroll}
                   onChange={(e) => setStaffOnPayroll(e.target.value)}
                   placeholder="e.g. 2 JRF, 1 RA or count"
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="sc-field"
                 />
               </div>
             </div>

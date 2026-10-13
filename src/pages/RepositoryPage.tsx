@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Upload, FileText, Search, Download, Eye, Trash2, X, FolderOpen, File, Edit, Share2, User, Link as LinkIcon, ExternalLink } from 'lucide-react';
 import { api, getStoredToken } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
-import { PageHeader, Button, FilterBar, EmptyState } from '../components/ui';
+import { PageHeader, Button, FilterBar, EmptyState, StatCard } from '../components/ui';
 
 interface RepositoryDocument {
   id: string;
@@ -23,6 +23,7 @@ interface RepositoryDocument {
   is_shared?: boolean;
 }
 
+// Category tiles use the neutral StatCard; the colour field is no longer used for tiles.
 const USER_CATEGORIES = [
   { value: 'research_papers', label: 'Research Papers', icon: FileText, color: 'from-blue-500 to-blue-600' },
   { value: 'experiment_data', label: 'Experiment Data', icon: File, color: 'from-green-500 to-green-600' },
@@ -165,6 +166,7 @@ export default function RepositoryPage() {
     <div className="max-w-7xl mx-auto space-y-6">
       <PageHeader
         title="My Documents"
+        subtitle="Your documents and the documents shared with you."
         action={
           <Button
             variant="primary"
@@ -215,33 +217,22 @@ export default function RepositoryPage() {
         </div>
       </FilterBar>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
         {USER_CATEGORIES.map((category) => {
           const Icon = category.icon;
           const count = getCategoryCount(category.value);
           const isSelected = selectedCategory === category.value;
 
           return (
-            <button
+            <StatCard
               key={category.value}
+              title={category.label}
+              icon={Icon}
+              value={count}
+              subtitle={count === 1 ? '1 document' : `${count} documents`}
+              active={isSelected}
               onClick={() => setSelectedCategory(isSelected ? null : category.value)}
-              className={`relative overflow-hidden rounded-xl shadow-sm border-2 transition-all duration-200 hover:shadow-md cursor-pointer ${
-                isSelected
-                  ? 'border-blue-500 ring-2 ring-blue-500/20'
-                  : 'border-gray-200 dark:border-slate-800 hover:border-gray-300 dark:hover:border-slate-700'
-              }`}
-            >
-              <div className={`bg-gradient-to-br ${category.color} p-5 text-white`}>
-                <div className="flex justify-between items-start mb-3">
-                  <Icon className="w-6 h-6" />
-                  <div className="text-right">
-                    <div className="text-2xl font-bold">{count}</div>
-                    <div className="text-[11px] opacity-85">documents</div>
-                  </div>
-                </div>
-                <p className="text-xs font-semibold truncate">{category.label}</p>
-              </div>
-            </button>
+            />
           );
         })}
       </div>
@@ -498,7 +489,7 @@ function UploadDocumentModal({ onClose, onSuccess }: UploadDocumentModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div className="sc-overlay">
       <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center">
           <h2 className="text-xl font-bold text-gray-900">Upload Document</h2>
@@ -574,7 +565,7 @@ function UploadDocumentModal({ onClose, onSuccess }: UploadDocumentModalProps) {
               <input
                 type="file"
                 onChange={(e) => setFile(e.target.files?.[0] || null)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="sc-field"
                 required={inputType === 'file'}
                 disabled={loading}
               />
@@ -593,7 +584,7 @@ function UploadDocumentModal({ onClose, onSuccess }: UploadDocumentModalProps) {
                   type="url"
                   value={documentUrl}
                   onChange={(e) => setDocumentUrl(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field pl-9"
                   placeholder="https://drive.google.com/... or OneDrive / cloud link"
                   required={inputType === 'link'}
                   disabled={loading}
@@ -613,7 +604,7 @@ function UploadDocumentModal({ onClose, onSuccess }: UploadDocumentModalProps) {
               type="text"
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="sc-field"
               placeholder="Leave empty to use filename"
               disabled={loading}
             />
@@ -626,7 +617,7 @@ function UploadDocumentModal({ onClose, onSuccess }: UploadDocumentModalProps) {
             <select
               value={formData.category}
               onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="sc-field"
               required
               disabled={loading}
             >
@@ -644,7 +635,7 @@ function UploadDocumentModal({ onClose, onSuccess }: UploadDocumentModalProps) {
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               rows={3}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="sc-field"
               placeholder="Optional description"
               disabled={loading}
             />
@@ -658,7 +649,7 @@ function UploadDocumentModal({ onClose, onSuccess }: UploadDocumentModalProps) {
               type="text"
               value={formData.tags}
               onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="sc-field"
               placeholder="Separate tags with commas"
               disabled={loading}
             />
@@ -736,7 +727,7 @@ function EditDocumentModal({ document, onClose, onSuccess }: EditDocumentModalPr
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div className="sc-overlay">
       <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center">
           <h2 className="text-xl font-bold text-gray-900">Edit Document</h2>
@@ -776,7 +767,7 @@ function EditDocumentModal({ document, onClose, onSuccess }: EditDocumentModalPr
               type="text"
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="sc-field"
               required
               disabled={loading}
             />
@@ -789,7 +780,7 @@ function EditDocumentModal({ document, onClose, onSuccess }: EditDocumentModalPr
             <select
               value={formData.category}
               onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="sc-field"
               required
               disabled={loading}
             >
@@ -807,7 +798,7 @@ function EditDocumentModal({ document, onClose, onSuccess }: EditDocumentModalPr
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               rows={3}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="sc-field"
               placeholder="Optional description"
               disabled={loading}
             />
@@ -821,7 +812,7 @@ function EditDocumentModal({ document, onClose, onSuccess }: EditDocumentModalPr
               type="text"
               value={formData.tags}
               onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="sc-field"
               placeholder="Separate tags with commas"
               disabled={loading}
             />

@@ -178,7 +178,7 @@ export default function InventoryItemModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
+    <div className="sc-overlay">
       <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl max-w-3xl w-full max-h-[92vh] shadow-2xl flex flex-col overflow-hidden">
         {/* Modal Header */}
         <div className="p-5 sm:p-6 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-gray-50/50 to-white dark:from-slate-900 dark:to-slate-900/50">
@@ -197,7 +197,7 @@ export default function InventoryItemModal({
               )}
             </div>
             <div>
-              <h2 className="text-xl font-bold text-gray-900 dark:text-slate-100">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
                 {editingItem ? 'Edit Inventory Item' : 'Add Inventory Item'}
               </h2>
               <p className="text-xs text-gray-500 dark:text-slate-400">
@@ -316,7 +316,7 @@ export default function InventoryItemModal({
                   placeholder="e.g. Rigol Digital Oscilloscope 100MHz or Hydrochloric Acid 37%"
                   value={itemName}
                   onChange={(e) => setItemName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-xl text-gray-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-blue-500 transition"
+                  className="sc-field"
                 />
               </div>
 
@@ -364,7 +364,7 @@ export default function InventoryItemModal({
                     placeholder="e.g. Chemical Bay 2, Cabinet A or Shelf 4"
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
-                    className="w-full pl-9 pr-3.5 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-xl text-gray-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-blue-500 transition"
+                    className="sc-field pl-9"
                   />
                 </div>
               </div>
@@ -380,7 +380,7 @@ export default function InventoryItemModal({
                   min="0"
                   value={quantity}
                   onChange={(e) => setQuantity(parseInt(e.target.value) || 0)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-xl text-gray-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-blue-500 transition"
+                  className="sc-field"
                 />
               </div>
 
@@ -393,7 +393,7 @@ export default function InventoryItemModal({
                   required
                   value={condition}
                   onChange={(e) => setCondition(e.target.value as InventoryCondition)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-xl text-gray-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-blue-500 transition"
+                  className="sc-field"
                 >
                   <option value="new">New (Pristine / Unused)</option>
                   <option value="good">Good (Fully Functional)</option>
@@ -421,7 +421,7 @@ export default function InventoryItemModal({
                 <select
                   value={facilityId}
                   onChange={(e) => setFacilityId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-xl text-gray-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-blue-500 transition"
+                  className="sc-field"
                 >
                   <option value="">None (Standalone / Unlinked Item)</option>
                   {facilities.map((fac) => (
@@ -449,7 +449,7 @@ export default function InventoryItemModal({
                     placeholder="e.g. PO-2026-0042"
                     value={poNumber}
                     onChange={(e) => setPoNumber(e.target.value)}
-                    className="w-full pl-9 pr-3.5 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-xl text-gray-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-blue-500 transition"
+                    className="sc-field pl-9"
                   />
                 </div>
               </div>
@@ -464,7 +464,7 @@ export default function InventoryItemModal({
                   placeholder="e.g. Thermo Fisher, Sigma-Aldrich, Farnell"
                   value={vendorName}
                   onChange={(e) => setVendorName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-xl text-gray-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-blue-500 transition"
+                  className="sc-field"
                 />
               </div>
 
@@ -478,7 +478,7 @@ export default function InventoryItemModal({
                   placeholder="e.g. Dr. Jane Smith, SERB Grant"
                   value={purchasedBy}
                   onChange={(e) => setPurchasedBy(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-xl text-gray-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-blue-500 transition"
+                  className="sc-field"
                 />
               </div>
 
@@ -493,7 +493,7 @@ export default function InventoryItemModal({
                 <select
                   value={assignedToUserId}
                   onChange={(e) => setAssignedToUserId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-xl text-gray-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-blue-500 transition"
+                  className="sc-field"
                 >
                   <option value="">Unassigned (In Lab Stock)</option>
                   {users.map((u) => (
@@ -513,7 +513,7 @@ export default function InventoryItemModal({
                   type="date"
                   value={expiryDate}
                   onChange={(e) => setExpiryDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-xl text-gray-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-blue-500 transition"
+                  className="sc-field"
                 />
               </div>
 
@@ -527,7 +527,7 @@ export default function InventoryItemModal({
                   placeholder="e.g. SN-883921-X"
                   value={serialNumber}
                   onChange={(e) => setSerialNumber(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-xl text-gray-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-blue-500 transition"
+                  className="sc-field"
                 />
               </div>
 
@@ -541,7 +541,7 @@ export default function InventoryItemModal({
                   placeholder="e.g. SCLAB-EQ-0091"
                   value={assetTag}
                   onChange={(e) => setAssetTag(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-xl text-gray-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-blue-500 transition"
+                  className="sc-field"
                 />
               </div>
 
@@ -554,7 +554,7 @@ export default function InventoryItemModal({
                   type="date"
                   value={warrantyEndDate}
                   onChange={(e) => setWarrantyEndDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-xl text-gray-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-blue-500 transition"
+                  className="sc-field"
                 />
               </div>
 
@@ -567,7 +567,7 @@ export default function InventoryItemModal({
                   type="date"
                   value={lastMaintenanceDate}
                   onChange={(e) => setLastMaintenanceDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-xl text-gray-900 dark:text-slate-100 text-sm focus:ring-2 focus:ring-blue-500 transition"
+                  className="sc-field"
                 />
               </div>
             </div>

@@ -77,14 +77,14 @@ export default function ProcurementApproveModal({ request, onClose, onApproved }
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
+    <div className="sc-overlay overflow-y-auto">
       <form
         onSubmit={handleSubmit}
         className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg max-w-3xl w-full my-8 shadow-xl"
       >
         <div className="p-6 border-b border-gray-200 dark:border-slate-700 flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-slate-100">Review & Approve Request</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Review & Approve Request</h2>
             <p className="text-sm text-gray-600 dark:text-slate-400 mt-1">
               Requested by {request.user_profiles?.full_name || 'a lab member'}. You can correct any field before approving.
             </p>

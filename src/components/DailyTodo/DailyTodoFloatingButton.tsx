@@ -3,6 +3,7 @@ import { ListTodo, Check } from 'lucide-react';
 import DailyTodoModal from './DailyTodoModal';
 import { dailyTodoService } from '../../services/dailyTodoService';
 import { DailyTodoTodaySummary } from '../../types/todo';
+import { OPEN_TODO, TODO_CHANGED } from '../dashboard/TodayTodo';
 
 export default function DailyTodoFloatingButton() {
   const [isOpen, setIsOpen] = useState(false);
@@ -25,6 +26,18 @@ export default function DailyTodoFloatingButton() {
       // Non-critical, ignore error
     }
   };
+
+  // The dashboard's to-do card opens this modal and tells us when it changed something.
+  useEffect(() => {
+    const open = () => setIsOpen(true);
+    const changed = () => fetchSummary();
+    window.addEventListener(OPEN_TODO, open);
+    window.addEventListener(TODO_CHANGED, changed);
+    return () => {
+      window.removeEventListener(OPEN_TODO, open);
+      window.removeEventListener(TODO_CHANGED, changed);
+    };
+  }, []);
 
   useEffect(() => {
     fetchSummary();
@@ -94,7 +107,7 @@ export default function DailyTodoFloatingButton() {
       <DailyTodoModal
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
-        onTasksChanged={fetchSummary}
+        onTasksChanged={() => window.dispatchEvent(new Event(TODO_CHANGED))}
       />
     </>
   );

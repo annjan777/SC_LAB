@@ -268,7 +268,8 @@ export default function AdminSettingsPage() {
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto space-y-6">
-        <PageHeader title="Settings" />
+        <PageHeader title="Settings"
+        subtitle="Roles, permissions and portal configuration." />
         <Card className="p-12 text-center">
           <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600 mx-auto"></div>
           <p className="mt-4 sc-muted text-sm">Loading settings...</p>
@@ -281,6 +282,7 @@ export default function AdminSettingsPage() {
     <div className="max-w-7xl mx-auto space-y-6">
       <PageHeader
         title="Settings"
+        subtitle="Roles, permissions and portal configuration."
         action={
           <Button
             variant="primary"
@@ -429,7 +431,7 @@ export default function AdminSettingsPage() {
       )}
 
       {showImportModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="sc-overlay">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-lg">
             <div className="p-6 border-b border-gray-200 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -506,7 +508,7 @@ export default function AdminSettingsPage() {
       )}
 
       {showRoleModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center z-50 p-4 overflow-y-auto">
+        <div className="sc-overlay items-start overflow-y-auto">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-4xl my-8">
             <div className="p-6 border-b border-gray-200 flex items-center justify-between">
               <h2 className="text-xl font-semibold text-gray-900">
@@ -531,7 +533,7 @@ export default function AdminSettingsPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
                   }
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field"
                   placeholder="e.g., Lab Manager"
                   disabled={editingRole?.is_system_role}
                 />
@@ -546,7 +548,7 @@ export default function AdminSettingsPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, description: e.target.value })
                   }
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="sc-field"
                   rows={3}
                   placeholder="Describe what this role is for"
                 />

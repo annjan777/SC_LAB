@@ -51,7 +51,7 @@ export function extractIndianPhone(
   const trimmed = rawPhone.trim();
 
   // Remove spaces, dashes, dots, parentheses
-  let cleaned = trimmed.replace(/[\s\-\(\)\.]/g, '');
+  let cleaned = trimmed.replace(/[\s().-]/g, '');
 
   // Handle Indian country codes / trunk prefixes
   if (cleaned.startsWith('+91')) {

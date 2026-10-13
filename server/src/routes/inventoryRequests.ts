@@ -409,9 +409,11 @@ router.put('/:id/approve', authenticate, async (req: Request, res: Response) => 
     const updateRes = await query(
       `UPDATE inventory_requests
        SET status = 'approved', approved_by = $1, approved_at = NOW(), updated_at = NOW()
-       WHERE id = $2 RETURNING *`,
+       WHERE id = $2 AND status = 'pending' RETURNING *`,
       [req.user!.id, req.params.id]
     );
+    // Conditional on status so a concurrent approve/reject cannot both succeed.
+    if (updateRes.rows.length === 0) return res.status(409).json({ error: 'This request was already decided' });
 
     await logAuditEvent({
       userId: req.user!.id,
@@ -471,9 +473,10 @@ router.put('/:id/reject', authenticate, async (req: Request, res: Response) => {
       `UPDATE inventory_requests
        SET status = 'rejected', approved_by = $1, approved_at = NOW(),
            rejection_reason = $2, updated_at = NOW()
-       WHERE id = $3 RETURNING *`,
-      [req.user!.id, rejection_reason || null, req.params.id]
+       WHERE id = $3 AND status = $4 RETURNING *`,
+      [req.user!.id, rejection_reason || null, req.params.id, itemReq.status]
     );
+    if (updateRes.rows.length === 0) return res.status(409).json({ error: 'This request was already decided' });
 
     await logAuditEvent({
       userId: req.user!.id,
@@ -713,9 +716,11 @@ router.put('/:id/return', authenticate, async (req: Request, res: Response) => {
            return_remarks = $2,
            received_by = $3,
            updated_at = NOW()
-       WHERE id = $4 RETURNING *`,
+       WHERE id = $4 AND status IN ('issued', 'overdue') RETURNING *`,
       [returned_condition, return_remarks || null, req.user!.id, req.params.id]
     );
+    // A repeated or concurrent return submission must not record (and notify) the return twice.
+    if (updateRes.rows.length === 0) return res.status(409).json({ error: 'This return was already recorded' });
 
     // Free the equipment in inventory_items
     await query(

@@ -28,7 +28,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ) => {
     // Base styles: consistent 8px radius, 14px font, semibold, focus rings, flex alignment
     const baseStyles =
-      'inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-60 disabled:cursor-not-allowed select-none cursor-pointer';
+      'inline-flex items-center justify-center whitespace-nowrap font-semibold rounded-lg transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-60 disabled:cursor-not-allowed select-none cursor-pointer';
 
     // Size styles (md is standardized at 40px / h-10)
     const sizeStyles = {

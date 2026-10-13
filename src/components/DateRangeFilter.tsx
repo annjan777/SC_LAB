@@ -78,7 +78,7 @@ export default function DateRangeFilter({ onApply, label = 'Filter by Date Range
             type="date"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="sc-field"
           />
         </div>
         <div>
@@ -87,7 +87,7 @@ export default function DateRangeFilter({ onApply, label = 'Filter by Date Range
             type="date"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="sc-field"
           />
         </div>
       </div>

@@ -136,12 +136,12 @@ export default function FacilityBookingModal({ facility, onClose, onSuccess }: F
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="sc-overlay">
       <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-xl shadow-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto">
         {/* Header */}
         <div className="sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-gray-200 dark:border-slate-800 px-6 py-4 flex justify-between items-center z-10">
           <div>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-slate-100 flex items-center gap-2">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100 flex items-center gap-2">
               <Calendar className="w-5 h-5 text-blue-600 dark:text-blue-400" />
               Book Facility
             </h2>
@@ -209,7 +209,7 @@ export default function FacilityBookingModal({ facility, onClose, onSuccess }: F
               <select
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="w-full h-10 px-3 text-sm bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="sc-field"
               >
                 {TIME_SLOTS.slice(0, -1).map((time) => (
                   <option key={time} value={time}>
@@ -226,7 +226,7 @@ export default function FacilityBookingModal({ facility, onClose, onSuccess }: F
               <select
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                className="w-full h-10 px-3 text-sm bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="sc-field"
               >
                 {TIME_SLOTS.map((time) => (
                   <option key={time} value={time} disabled={time <= startTime}>
@@ -318,7 +318,7 @@ export default function FacilityBookingModal({ facility, onClose, onSuccess }: F
               placeholder="e.g., Need projector setup, 12 chairs arranged in circle..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="sc-field"
             />
           </div>
 

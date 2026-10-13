@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { api } from '../lib/api';
-import { X, ChevronDown, Filter } from 'lucide-react';
+import { X, ChevronDown, Filter, Target, Laptop, Wrench, Cog, LucideIcon } from 'lucide-react';
 
 interface Suggestion {
   name: string;
@@ -107,7 +107,7 @@ export default function AdvancedSearchFilters({ filters, onChange, defaultExpand
   const renderFilterButton = (
     category: 'skills' | 'software' | 'equipment' | 'processes',
     label: string,
-    icon: string
+    Icon: LucideIcon
   ) => (
     <div className="relative" ref={activeCategory === category ? dropdownRef : null}>
       <button
@@ -115,13 +115,14 @@ export default function AdvancedSearchFilters({ filters, onChange, defaultExpand
           setActiveCategory(activeCategory === category ? null : category);
           setSearchTerm('');
         }}
-        className={`px-4 py-2 border rounded-lg flex items-center gap-2 transition ${
+        type="button"
+        className={`h-9 px-3 text-sm border rounded-lg flex items-center gap-2 transition ${
           filters[category].length > 0
             ? 'bg-blue-50 border-blue-300 text-blue-700'
             : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
         }`}
       >
-        <span>{icon}</span>
+        <Icon className="h-4 w-4 text-gray-500" aria-hidden />
         <span className="font-medium">{label}</span>
         {filters[category].length > 0 && (
           <span className="bg-blue-600 text-white text-xs px-2 py-0.5 rounded-full">
@@ -160,7 +161,7 @@ export default function AdvancedSearchFilters({ filters, onChange, defaultExpand
                 }
               }}
               placeholder={`Search ${label.toLowerCase()}...`}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="sc-field"
               autoFocus
             />
           </div>
@@ -236,10 +237,10 @@ export default function AdvancedSearchFilters({ filters, onChange, defaultExpand
       {showFilters && (
         <div className="bg-gray-50 rounded-lg p-4 space-y-4 border border-gray-200">
           <div className="flex flex-wrap gap-3">
-            {renderFilterButton('skills', 'Skills', '🎯')}
-            {renderFilterButton('software', 'Software', '💻')}
-            {renderFilterButton('equipment', 'Equipment', '🔧')}
-            {renderFilterButton('processes', 'Processes', '⚙️')}
+            {renderFilterButton('skills', 'Skills', Target)}
+            {renderFilterButton('software', 'Software', Laptop)}
+            {renderFilterButton('equipment', 'Equipment', Wrench)}
+            {renderFilterButton('processes', 'Processes', Cog)}
           </div>
 
           <div className="flex items-center gap-3">
@@ -277,7 +278,7 @@ export default function AdvancedSearchFilters({ filters, onChange, defaultExpand
                     key={skill}
                     className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm"
                   >
-                    <span>🎯</span>
+                    <Target className="h-3.5 w-3.5" aria-hidden />
                     <span>{skill}</span>
                     <button
                       onClick={() => handleRemoveFilter('skills', skill)}
@@ -292,7 +293,7 @@ export default function AdvancedSearchFilters({ filters, onChange, defaultExpand
                     key={sw}
                     className="inline-flex items-center gap-1 px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm"
                   >
-                    <span>💻</span>
+                    <Laptop className="h-3.5 w-3.5" aria-hidden />
                     <span>{sw}</span>
                     <button
                       onClick={() => handleRemoveFilter('software', sw)}
@@ -307,7 +308,7 @@ export default function AdvancedSearchFilters({ filters, onChange, defaultExpand
                     key={eq}
                     className="inline-flex items-center gap-1 px-3 py-1 bg-orange-100 text-orange-800 rounded-full text-sm"
                   >
-                    <span>🔧</span>
+                    <Wrench className="h-3.5 w-3.5" aria-hidden />
                     <span>{eq}</span>
                     <button
                       onClick={() => handleRemoveFilter('equipment', eq)}
@@ -322,7 +323,7 @@ export default function AdvancedSearchFilters({ filters, onChange, defaultExpand
                     key={proc}
                     className="inline-flex items-center gap-1 px-3 py-1 bg-cyan-100 text-cyan-800 rounded-full text-sm"
                   >
-                    <span>⚙️</span>
+                    <Cog className="h-3.5 w-3.5" aria-hidden />
                     <span>{proc}</span>
                     <button
                       onClick={() => handleRemoveFilter('processes', proc)}

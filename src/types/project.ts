@@ -46,6 +46,12 @@ export interface Project {
   latest_achievement_text?: string | null;
   latest_achievement_date?: string | null;
   achievements?: ProjectAchievement[];
+  work_items?: number;
+  work_milestones?: number;
+  work_milestones_done?: number;
+  plan_total?: number;
+  plan_done?: number;
+  plan_overdue?: number;
 }
 
 export interface ProjectAchievement {
@@ -58,6 +64,58 @@ export interface ProjectAchievement {
   updated_at: string;
   email?: string | null;
   profile_picture_url?: string | null;
+  // 'work_milestone' entries are generated when a linked work milestone is completed.
+  source_type?: 'manual' | 'work_milestone';
+  source_milestone_id?: string | null;
+  source_work_id?: string | null;
+  source_issue_key?: string | null;
+  source_work_title?: string | null;
+  source_milestone_title?: string | null;
+  completion_seq?: number | null;
+  completed_at?: string | null;
+  reopened_at?: string | null;
+}
+
+/** The six per-project ticks, as resolved for the current viewer. */
+export interface ProjectAccess {
+  can_view: boolean;
+  can_view_overview: boolean;
+  can_view_team_funding: boolean;
+  can_submit_progress: boolean;
+  can_manage_milestones: boolean;
+  can_manage_access: boolean;
+  member: boolean;
+}
+
+export type ProjectMilestoneStatus = 'planned' | 'in_progress' | 'completed' | 'delayed' | 'on_hold';
+
+export interface ProjectMilestone {
+  id: string;
+  project_id: string;
+  title: string;
+  description: string | null;
+  planned_start: string | null;
+  target_date: string | null;
+  responsible_user_id: string | null;
+  responsible_name: string | null;
+  responsible: string | null;
+  priority: 'low' | 'medium' | 'high' | 'critical';
+  status: ProjectMilestoneStatus;
+  completion_pct: number;
+  remarks: string | null;
+  completed_at: string | null;
+  is_overdue: boolean;
+  updated_at: string;
+}
+
+/** Progress counts. Work = milestones of linked work items; Plan = project milestones. */
+export interface ProjectProgressCounts {
+  work_items?: number;
+  work_milestones?: number;
+  work_milestones_done?: number;
+  plan_total?: number;
+  plan_done?: number;
+  plan_overdue?: number;
 }
 
 export const PROJECT_CATEGORIES = [

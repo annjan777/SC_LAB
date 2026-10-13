@@ -90,7 +90,7 @@ export async function importProjectsFromExcel(filePath?: string) {
     const overdueActions = Number(row['Overdue actions']) || 0;
     const staffOnPayroll = row['Staff on payroll'] !== undefined ? String(row['Staff on payroll']).trim() : '0';
 
-    // Parse team string: e.g. "Arijit, Subham (SNST), Sathi Roy, Anshita, Debayan, Pulasta, Saikat"
+    // Parse team string: e.g. "Priya Nair, Arjun Mehta (External), Sneha Das"
     const rawTeamStr = row['Team'] ? String(row['Team']).trim() : '';
     const teamMembers: any[] = [];
     if (rawTeamStr) {

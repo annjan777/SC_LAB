@@ -55,6 +55,7 @@ router.get('/dates', async (req: Request, res: Response) => {
        LEFT JOIN daily_todo_items i ON i.tracker_id = t.id
        WHERE t.user_id = $1
        GROUP BY t.id, t.date
+       HAVING COUNT(i.id) > 0
        ORDER BY t.date DESC`,
       [userId]
     );
@@ -117,7 +118,7 @@ router.get('/today/summary', async (req: Request, res: Response) => {
 
 /**
  * GET /api/daily-todos/day/:date
- * Gets or automatically creates a tracker for the specified date.
+ * Gets the tracker for the specified date (null if no task was ever added).
  * Returns the tracker information and all tasks ordered by order_index.
  * Strictly scoped to req.user.id.
  */
@@ -130,16 +131,15 @@ router.get('/day/:date', async (req: Request, res: Response) => {
   }
 
   try {
-    // 1. Get or create tracker for this user and date
+    // 1. Read only: a day is created when its first task is added, never just by viewing it.
     const trackerRes = await query(
-      `INSERT INTO daily_todo_trackers (user_id, date)
-       VALUES ($1, $2)
-       ON CONFLICT (user_id, date) DO UPDATE SET updated_at = NOW()
-       RETURNING id, user_id, date, created_at, updated_at`,
+      `SELECT id, user_id, date, created_at, updated_at
+       FROM daily_todo_trackers WHERE user_id = $1 AND date = $2`,
       [userId, date]
     );
 
     const tracker = trackerRes.rows[0];
+    if (!tracker) return res.json({ tracker: null, items: [] });
 
     // 2. Fetch items for this tracker and user
     const itemsRes = await query(

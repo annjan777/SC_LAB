@@ -5,6 +5,11 @@ import fs from 'fs';
 import { query } from '../config/database.js';
 import { authenticate, requirePermission } from '../middleware/auth.js';
 import { logAuditEvent } from '../services/auditLogger.js';
+import { transaction } from '../config/database.js';
+import {
+  PROJECT_TICKS, PROJECT_PROGRESS_COLUMNS, PROJECT_PROGRESS_JOINS, ProjectTick, canManageAllProjects, combineAccess,
+  getProjectAccess, isAdminRole, redactProject, requireProjectTick,
+} from '../services/projectAccess.js';
 
 const router = Router();
 
@@ -209,57 +214,94 @@ async function validateProject(body: any, current: any | null): Promise<string |
 }
 
 function canManageProjects(req: Request): boolean {
-  return ['admin', 'super_admin'].includes(req.user!.user_role) || req.user!.permissions.has('edit_projects');
+  return canManageAllProjects(req.user!);
 }
 
 /**
- * True when the user is on the project's team. Lab members are stored with their user id
- * (and email); older entries and the PI / accountable-owner fields only carry a name.
+ * The team list holds lab members (id, name, email) and external people (name only). Lab members in it
+ * are exactly the rows of project_members, so adding someone to the team maps them to the project
+ * (default ticks) and removing them revokes their access.
  */
-function isProjectMember(project: any, user: { id: string; email?: string | null; full_name?: string | null }): boolean {
-  const team = Array.isArray(project.team) ? project.team : [];
-  const email = String(user.email || '').trim().toLowerCase();
-  const name = String(user.full_name || '').trim().toLowerCase();
-  if (team.some((m: any) => m?.id === user.id || (email && String(m?.email || '').trim().toLowerCase() === email))) return true;
-  if (!name) return false;
-  return [
-    // Name matching only for older entries that carry no id or email (otherwise a namesake would match).
-    ...team.filter((m: any) => !m?.id && !m?.email).map((m: any) => String(m?.name || '').trim().toLowerCase()),
-    String(project.faculty_lead_pi || '').trim().toLowerCase(),
-    String(project.accountable_owner_poc || '').trim().toLowerCase(),
-  ].includes(name);
+async function syncMembersFromTeam(db: { query: (t: string, p?: any[]) => Promise<any> }, projectId: string, team: any, grantedBy: string) {
+  const ids = (Array.isArray(team) ? team : []).map((m: any) => m?.id).filter((v: any) => typeof v === 'string' && UUID_RE.test(v));
+  await db.query(`DELETE FROM project_members WHERE project_id = $1 AND NOT (user_id = ANY($2::uuid[]))`, [projectId, ids]);
+  await db.query(
+    `INSERT INTO project_members (project_id, user_id, granted_by)
+     SELECT $1, up.id, $3 FROM user_profiles up WHERE up.id = ANY($2::uuid[])
+     ON CONFLICT (project_id, user_id) DO NOTHING`,
+    [projectId, ids, grantedBy]
+  );
 }
 
-async function loadMemberIdentity(userId: string) {
-  const r = await query('SELECT id, email, full_name FROM user_profiles WHERE id = $1', [userId]);
-  return r.rows[0] || { id: userId };
-}
+const MILESTONE_STATUSES = ['planned', 'in_progress', 'completed', 'delayed', 'on_hold'];
+const MILESTONE_PRIORITIES = ['low', 'medium', 'high', 'critical'];
+
+const ACHIEVEMENT_SELECT = `
+  SELECT pa.id, pa.project_id, pa.user_id, pa.author_name, pa.message, pa.created_at, pa.updated_at,
+         pa.source_type, pa.source_milestone_id, pa.source_work_id, pa.completion_seq, pa.completed_at, pa.reopened_at,
+         aw.issue_key AS source_issue_key, aw.work_title AS source_work_title, wm.title AS source_milestone_title
+  FROM project_achievements pa
+  LEFT JOIN assigned_works aw ON aw.id = pa.source_work_id
+  LEFT JOIN work_milestones wm ON wm.id = pa.source_milestone_id`;
 
 /**
  * GET /api/projects/mine
- * The projects the signed-in user is on, with their achievement timeline. Available to every
- * member, even without view_projects, so they can post their progress updates.
+ * Projects the signed-in user is mapped to (project_members.can_view), showing only what their ticks allow,
+ * with their own work items for each project, project milestones and the Achieved to Date timeline.
  */
 router.get('/mine', async (req: Request, res: Response) => {
   try {
-    const me = await loadMemberIdentity(req.user!.id);
-    const all = await query(
-      `SELECT id, tracker_id, project_code, project_title, category, status, start_date, closing_date,
-              faculty_lead_pi, accountable_owner_poc, team, rag_status, last_weekly_update
-       FROM projects ORDER BY project_title`
+    const u = req.user!;
+    const rows = await query(
+      `SELECT p.*, p.start_date::text AS start_date, p.closing_date::text AS closing_date,
+              p.last_weekly_update::text AS last_weekly_update, p.last_funder_review::text AS last_funder_review,
+              (p.closing_date - CURRENT_DATE) AS days_to_close, (CURRENT_DATE - p.last_weekly_update) AS days_since_update,
+              pm.can_view, pm.can_view_overview, pm.can_view_team_funding, pm.can_submit_progress,
+              pm.can_manage_milestones, pm.can_manage_access, ${PROJECT_PROGRESS_COLUMNS}
+       FROM project_members pm JOIN projects p ON p.id = pm.project_id
+       ${PROJECT_PROGRESS_JOINS}
+       WHERE pm.user_id = $1 AND pm.can_view
+       ORDER BY p.project_title`,
+      [u.id]
     );
-    const mine = all.rows.filter((p: any) => isProjectMember(p, me));
-    if (mine.length === 0) return res.json([]);
-    const ach = await query(
-      `SELECT id, project_id, user_id, author_name, message, created_at
-       FROM project_achievements WHERE project_id = ANY($1::uuid[]) ORDER BY created_at DESC`,
-      [mine.map((p: any) => p.id)]
-    );
-    res.json(mine.map((p: any) => ({
-      ...p,
-      team: (Array.isArray(p.team) ? p.team : []).map((m: any) => ({ name: m?.name, is_external: !!m?.is_external })),
-      achievements: ach.rows.filter((a: any) => a.project_id === p.id),
-    })));
+    if (rows.rows.length === 0) return res.json([]);
+    const ids = rows.rows.map((p: any) => p.id);
+    const [ach, ms, works] = await Promise.all([
+      query(`${ACHIEVEMENT_SELECT} WHERE pa.project_id = ANY($1::uuid[]) ORDER BY pa.created_at DESC`, [ids]),
+      query(
+        `SELECT pm.*, pm.planned_start::text AS planned_start, pm.target_date::text AS target_date,
+                (pm.status <> 'completed' AND pm.target_date < CURRENT_DATE) AS is_overdue,
+                COALESCE(up.full_name, pm.responsible_name) AS responsible
+         FROM project_milestones pm LEFT JOIN user_profiles up ON up.id = pm.responsible_user_id
+         WHERE pm.project_id = ANY($1::uuid[]) ORDER BY pm.target_date NULLS LAST, pm.created_at`,
+        [ids]
+      ),
+      query(
+        `SELECT aw.id, aw.project_id, aw.issue_key, aw.work_title, aw.end_date::text AS end_date, aw.admin_status,
+                COUNT(wm.id)::int AS milestones, COUNT(wm.id) FILTER (WHERE wm.status = 'completed')::int AS milestones_done
+         FROM assigned_works aw LEFT JOIN work_milestones wm ON wm.work_id = aw.id
+         WHERE aw.user_id = $1 AND aw.project_id = ANY($2::uuid[])
+         GROUP BY aw.id ORDER BY aw.end_date NULLS LAST`,
+        [u.id, ids]
+      ),
+    ]);
+    res.json(rows.rows.map((p: any) => {
+      const access = combineAccess(u, p);
+      return {
+        ...redactProject(p, access),
+        access,
+        progress: {
+          work_items: p.work_items, work_milestones: p.work_milestones, work_milestones_done: p.work_milestones_done,
+          plan_total: p.plan_total, plan_done: p.plan_done, plan_overdue: p.plan_overdue,
+        },
+        team: access.can_view_team_funding
+          ? (Array.isArray(p.team) ? p.team : []).map((m: any) => ({ id: m?.id, name: m?.name, is_external: !!m?.is_external || !m?.id }))
+          : undefined,
+        milestones: access.can_view_overview ? ms.rows.filter((m: any) => m.project_id === p.id) : [],
+        my_work: works.rows.filter((w: any) => w.project_id === p.id),
+        achievements: ach.rows.filter((a: any) => a.project_id === p.id),
+      };
+    }));
   } catch (err: any) {
     console.error('[PROJECTS] GET mine error:', err);
     res.status(500).json({ error: 'Failed to load your projects' });
@@ -331,7 +373,9 @@ router.get('/', requirePermission('view_projects'), async (req: Request, res: Re
         COALESCE(ach_stat.achievement_count, 0)::int AS achievement_count,
         ach_stat.latest_achievement_text,
         ach_stat.latest_achievement_date
+      , ${PROJECT_PROGRESS_COLUMNS}
       FROM projects p
+      ${PROJECT_PROGRESS_JOINS}
       LEFT JOIN (
         SELECT 
           project_id,
@@ -497,6 +541,7 @@ router.post('/', requirePermission('create_projects'), async (req: Request, res:
 
     const result = await query(insertSql, params);
     const createdProject = result.rows[0];
+    await syncMembersFromTeam({ query }, createdProject.id, team, req.user!.id);
 
     await logAuditEvent({
       userId: req.user!.id,
@@ -509,6 +554,9 @@ router.post('/', requirePermission('create_projects'), async (req: Request, res:
 
     res.status(201).json(createdProject);
   } catch (err: any) {
+    if (err?.code === '23505' && String(err?.constraint || '').includes('project_code')) {
+      return res.status(400).json({ error: 'This project code is already used by another project' });
+    }
     console.error('[PROJECTS] POST create error:', err);
     res.status(500).json({ error: 'Failed to create project' });
   }
@@ -624,6 +672,11 @@ router.put('/:id', requirePermission('edit_projects'), async (req: Request, res:
     const result = await query(updateSql, params);
     const updated = result.rows[0];
     const before = existing.rows[0];
+    if (team !== undefined) await syncMembersFromTeam({ query }, id, team, req.user!.id);
+    // Work items keep the project's name as their label.
+    if (updated.project_title !== before.project_title) {
+      await query('UPDATE assigned_works SET project_name = $1 WHERE project_id = $2', [updated.project_title, id]);
+    }
     await logAuditEvent({
       userId: req.user!.id,
       action: 'UPDATE',
@@ -635,6 +688,9 @@ router.put('/:id', requirePermission('edit_projects'), async (req: Request, res:
     });
     res.json(updated);
   } catch (err: any) {
+    if (err?.code === '23505' && String(err?.constraint || '').includes('project_code')) {
+      return res.status(400).json({ error: 'This project code is already used by another project' });
+    }
     console.error('[PROJECTS] PUT update error:', err);
     res.status(500).json({ error: 'Failed to update project' });
   }
@@ -881,27 +937,13 @@ router.delete('/:id/proposal-document', requirePermission('edit_projects'), asyn
 
 /**
  * GET /api/projects/:id/achievements
- * Retrieve full chronological list of achievements for the project.
+ * Achieved to Date, oldest first. Manual entries have source_type 'manual'; entries generated when a
+ * linked work milestone was completed have source_type 'work_milestone' (shown with a Milestone badge).
  */
 router.get('/:id/achievements', async (req: Request, res: Response) => {
-  const { id } = req.params;
   try {
-    if (!canManageProjects(req) && !req.user!.permissions.has('view_projects')) {
-      const proj = await query('SELECT id, team, faculty_lead_pi, accountable_owner_poc FROM projects WHERE id = $1', [id]);
-      if (proj.rows.length === 0) return res.status(404).json({ error: 'Project not found' });
-      if (!isProjectMember(proj.rows[0], await loadMemberIdentity(req.user!.id))) {
-        return res.status(403).json({ error: 'Only members of this project team can view its achievements' });
-      }
-    }
-    const result = await query(
-      `SELECT pa.id, pa.project_id, pa.user_id, pa.author_name, pa.message, pa.created_at, pa.updated_at,
-              up.email, up.profile_picture_url
-       FROM project_achievements pa
-       LEFT JOIN user_profiles up ON up.id = pa.user_id
-       WHERE pa.project_id = $1
-       ORDER BY pa.created_at ASC`,
-      [id]
-    );
+    if (!(await requireProjectTick(req, res, req.params.id, 'can_view'))) return;
+    const result = await query(`${ACHIEVEMENT_SELECT} WHERE pa.project_id = $1 ORDER BY pa.created_at ASC`, [req.params.id]);
     res.json(result.rows);
   } catch (err: any) {
     console.error('[PROJECTS] GET achievements error:', err);
@@ -911,60 +953,41 @@ router.get('/:id/achievements', async (req: Request, res: Response) => {
 
 /**
  * POST /api/projects/:id/achievements
- * Post a new achievement update in chat/timeline style.
- * Automatically stamps with current timestamp and logged-in author name.
- * Previous achievements remain permanently visible in chronological history.
- * Automatically updates project last_weekly_update = CURRENT_DATE.
+ * Manual "Achieved to Date" update. Project Tracker admins can post to any project; members mapped to the
+ * project post from My Projects. Author and timestamp are set by the server.
  */
 router.post('/:id/achievements', async (req: Request, res: Response) => {
   const { id } = req.params;
-  const { message } = req.body;
-
-  if (!message || typeof message !== 'string' || message.trim() === '') {
-    return res.status(400).json({ error: 'Achievement message cannot be empty' });
-  }
+  const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  if (!message) return res.status(400).json({ error: 'Achievement message cannot be empty' });
+  if (message.length > 4000) return res.status(400).json({ error: 'Achievement message must be 4000 characters or fewer' });
 
   try {
-    // Verify project exists
-    const projCheck = await query('SELECT id, team, faculty_lead_pi, accountable_owner_poc FROM projects WHERE id = $1', [id]);
-    if (projCheck.rows.length === 0) {
-      return res.status(404).json({ error: 'Project not found' });
+    const access = await requireProjectTick(req, res, id, 'can_view');
+    if (!access) return;
+    const u = req.user!;
+    const trackerPoster = canManageProjects(req) || (u.permissions.has('view_projects') && u.permissions.has('add_project_achievement'));
+    if (!access.member && !trackerPoster) {
+      return res.status(403).json({ error: 'Only members mapped to this project can post updates to it' });
     }
+    const userProfile = await query('SELECT full_name FROM user_profiles WHERE id = $1', [u.id]);
+    const authorName = userProfile.rows[0]?.full_name || u.email || 'Lab Member';
 
-    // Determine author name
-    const userProfile = await query('SELECT full_name, email FROM user_profiles WHERE id = $1', [req.user!.id]);
-
-    // Only the project's own team posts updates (project managers and admins may post anywhere).
-    if (!canManageProjects(req) && !isProjectMember(projCheck.rows[0], { id: req.user!.id, ...userProfile.rows[0] })) {
-      return res.status(403).json({ error: 'Only members of this project team can post achievements to it' });
-    }
-    const authorName = userProfile.rows[0]?.full_name || req.user!.email || 'Lab Member';
-
-    // Insert new achievement record
-    const insertAch = await query(
-      `INSERT INTO project_achievements (project_id, user_id, author_name, message, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, NOW(), NOW())
-       RETURNING *`,
-      [id, req.user!.id, authorName, message.trim()]
-    );
-
-    // Update project last_weekly_update date and updated_at
-    await query(
-      `UPDATE projects
-       SET last_weekly_update = CURRENT_DATE, updated_at = NOW()
-       WHERE id = $1`,
-      [id]
-    );
+    const created = await transaction(async (client) => {
+      const ins = await client.query(
+        `INSERT INTO project_achievements (project_id, user_id, author_name, message, source_type, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, 'manual', NOW(), NOW()) RETURNING *`,
+        [id, u.id, authorName, message]
+      );
+      await client.query('UPDATE projects SET last_weekly_update = CURRENT_DATE, updated_at = NOW() WHERE id = $1', [id]);
+      return ins.rows[0];
+    });
 
     await logAuditEvent({
-      userId: req.user!.id,
-      action: 'CREATE',
-      entityType: 'project_achievement',
-      entityId: insertAch.rows[0].id,
-      newValue: { project_id: id, message: insertAch.rows[0].message },
-      remarks: `Posted achievement on project ${id}`,
+      userId: u.id, action: 'CREATE', entityType: 'project_achievement', entityId: created.id,
+      newValue: { project_id: id, message: created.message }, remarks: `Posted achievement on project ${id}`,
     });
-    res.status(201).json(insertAch.rows[0]);
+    res.status(201).json(created);
   } catch (err: any) {
     console.error('[PROJECTS] POST achievement error:', err);
     res.status(500).json({ error: 'Failed to post achievement update' });
@@ -973,43 +996,298 @@ router.post('/:id/achievements', async (req: Request, res: Response) => {
 
 /**
  * DELETE /api/projects/:id/achievements/:achievementId
- * Delete a specific achievement record.
- * Allowed for project editors/admins or the original author.
+ * Manual entries: project editors/admins or the author. Milestone-generated entries are part of the audit
+ * trail and can only be removed by project editors/admins.
  */
 router.delete('/:id/achievements/:achievementId', async (req: Request, res: Response) => {
   const { id, achievementId } = req.params;
-  const userId = req.user!.id;
-  const isAdmin = req.user!.user_role === 'admin' || req.user!.user_role === 'super_admin';
-  const hasEditPerm = req.user!.permissions.has('edit_projects') || req.user!.permissions.has('delete_projects');
-
-  if (!UUID_RE.test(String(achievementId))) {
-    return res.status(400).json({ error: 'Invalid achievement id' });
-  }
-
+  if (!UUID_RE.test(String(achievementId))) return res.status(400).json({ error: 'Invalid achievement id' });
   try {
-    const achCheck = await query('SELECT id, user_id, message FROM project_achievements WHERE id = $1 AND project_id = $2', [achievementId, id]);
-    if (achCheck.rows.length === 0) {
-      return res.status(404).json({ error: 'Achievement record not found' });
-    }
-
-    const isAuthor = achCheck.rows[0].user_id === userId;
-    if (!isAdmin && !hasEditPerm && !isAuthor) {
+    if (!(await requireProjectTick(req, res, id, 'can_view'))) return;
+    const achCheck = await query('SELECT id, user_id, message, source_type FROM project_achievements WHERE id = $1 AND project_id = $2', [achievementId, id]);
+    if (achCheck.rows.length === 0) return res.status(404).json({ error: 'Achievement record not found' });
+    const row = achCheck.rows[0];
+    const editor = canManageProjects(req) || req.user!.permissions.has('delete_projects');
+    if (!editor && (row.source_type !== 'manual' || row.user_id !== req.user!.id)) {
       return res.status(403).json({ error: 'Permission denied to delete this achievement' });
     }
-
     await query('DELETE FROM project_achievements WHERE id = $1', [achievementId]);
     await logAuditEvent({
-      userId,
-      action: 'DELETE',
-      entityType: 'project_achievement',
-      entityId: achievementId,
-      oldValue: { project_id: id, user_id: achCheck.rows[0].user_id, message: achCheck.rows[0].message },
+      userId: req.user!.id, action: 'DELETE', entityType: 'project_achievement', entityId: achievementId,
+      oldValue: { project_id: id, user_id: row.user_id, message: row.message, source_type: row.source_type },
       remarks: `Deleted achievement on project ${id}`,
     });
     res.json({ message: 'Achievement deleted successfully' });
   } catch (err: any) {
     console.error('[PROJECTS] DELETE achievement error:', err);
     res.status(500).json({ error: 'Failed to delete achievement' });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Project access (the six ticks per mapped member)
+// ---------------------------------------------------------------------------
+
+/** GET /api/projects/:id/members — mapped lab members and their ticks. */
+router.get('/:id/members', async (req: Request, res: Response) => {
+  try {
+    if (!(await requireProjectTick(req, res, req.params.id, 'can_manage_access'))) return;
+    const r = await query(
+      `SELECT pm.user_id, up.full_name, up.email, up.department, up.user_role, ${PROJECT_TICKS.map((t) => `pm.${t}`).join(', ')},
+              pm.updated_at, gb.full_name AS granted_by_name
+       FROM project_members pm JOIN user_profiles up ON up.id = pm.user_id
+       LEFT JOIN user_profiles gb ON gb.id = pm.granted_by
+       WHERE pm.project_id = $1 ORDER BY up.full_name`,
+      [req.params.id]
+    );
+    res.json(r.rows);
+  } catch (err: any) {
+    console.error('[PROJECTS] GET members error:', err);
+    res.status(500).json({ error: 'Failed to load project access' });
+  }
+});
+
+/**
+ * PUT /api/projects/:id/members — replace the mapped members and their ticks.
+ * Body: { members: [{ user_id, can_view, ... }] }. Keeps the project's team list in step
+ * (lab members rebuilt from this list, external people left untouched).
+ */
+router.put('/:id/members', async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const list = Array.isArray(req.body?.members) ? req.body.members : null;
+  if (!list) return res.status(400).json({ error: 'members must be an array' });
+  if (list.length > 500) return res.status(400).json({ error: 'Too many members' });
+  const seen = new Set<string>();
+  for (const m of list) {
+    if (!m || typeof m.user_id !== 'string' || !UUID_RE.test(m.user_id)) return res.status(400).json({ error: 'Each member needs a valid user_id' });
+    if (seen.has(m.user_id)) return res.status(400).json({ error: 'A member is listed twice' });
+    seen.add(m.user_id);
+    for (const t of PROJECT_TICKS) {
+      if (m[t] !== undefined && typeof m[t] !== 'boolean') return res.status(400).json({ error: `${t} must be true or false` });
+    }
+  }
+  try {
+    if (!(await requireProjectTick(req, res, id, 'can_manage_access'))) return;
+    const u = req.user!;
+    // A delegated access manager (not a global project admin) must not lock themselves out by accident.
+    if (!canManageProjects(req)) {
+      const self = list.find((m: any) => m.user_id === u.id);
+      if (!self || self.can_view === false || self.can_manage_access === false) {
+        return res.status(400).json({ error: 'You cannot remove your own access-management rights' });
+      }
+    }
+    const ids = list.map((m: any) => m.user_id);
+    const known = await query('SELECT id, full_name, email FROM user_profiles WHERE id = ANY($1::uuid[])', [ids]);
+    if (known.rows.length !== ids.length) return res.status(400).json({ error: 'One or more users do not exist' });
+
+    const before = await query(`SELECT user_id, ${PROJECT_TICKS.join(', ')} FROM project_members WHERE project_id = $1`, [id]);
+    await transaction(async (client) => {
+      await client.query('DELETE FROM project_members WHERE project_id = $1 AND NOT (user_id = ANY($2::uuid[]))', [id, ids]);
+      for (const m of list) {
+        const v = PROJECT_TICKS.map((t) => (typeof m[t] === 'boolean' ? m[t] : t === 'can_view' || t === 'can_view_overview' || t === 'can_submit_progress'));
+        await client.query(
+          `INSERT INTO project_members (project_id, user_id, ${PROJECT_TICKS.join(', ')}, granted_by)
+           VALUES ($1, $2, ${PROJECT_TICKS.map((_, i) => `$${i + 3}`).join(', ')}, $${PROJECT_TICKS.length + 3})
+           ON CONFLICT (project_id, user_id) DO UPDATE SET
+             ${PROJECT_TICKS.map((t) => `${t} = EXCLUDED.${t}`).join(', ')}, granted_by = EXCLUDED.granted_by, updated_at = now()`,
+          [id, m.user_id, ...v, u.id]
+        );
+      }
+      // Rebuild lab members in the team list from the access list; keep external people.
+      const byId = new Map(known.rows.map((r: any) => [r.id, r]));
+      const proj = await client.query('SELECT team FROM projects WHERE id = $1 FOR UPDATE', [id]);
+      const externals = (Array.isArray(proj.rows[0]?.team) ? proj.rows[0].team : []).filter((m: any) => !m?.id);
+      const team = [...ids.map((uid: string) => { const r: any = byId.get(uid); return { id: uid, name: r.full_name, email: r.email }; }), ...externals];
+      await client.query('UPDATE projects SET team = $2::jsonb, updated_at = now() WHERE id = $1', [id, JSON.stringify(team)]);
+    });
+    await logAuditEvent({
+      userId: u.id, action: 'UPDATE', entityType: 'project_access', entityId: id,
+      oldValue: before.rows, newValue: list, remarks: `Updated project access (${list.length} member(s))`,
+    });
+    res.json({ message: 'Project access saved' });
+  } catch (err: any) {
+    console.error('[PROJECTS] PUT members error:', err);
+    res.status(500).json({ error: 'Failed to save project access' });
+  }
+});
+
+/** GET /api/projects/:id/access — the caller's own ticks on this project (drives what the UI offers). */
+router.get('/:id/access', async (req: Request, res: Response) => {
+  try {
+    const access = await getProjectAccess(req.user!, req.params.id);
+    if (!access || !access.can_view) return res.status(404).json({ error: 'Project not found' });
+    res.json(access);
+  } catch (err: any) {
+    console.error('[PROJECTS] GET access error:', err);
+    res.status(500).json({ error: 'Failed to load access' });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Project-level milestones (planning). Separate from work-item milestones: changing these never
+// touches work items, and completing a work milestone never changes these.
+// ---------------------------------------------------------------------------
+
+function validateProjectMilestone(b: any, partial: boolean): string | null {
+  if (!partial || b.title !== undefined) {
+    if (typeof b.title !== 'string' || !b.title.trim()) return 'Title is required';
+    if (b.title.length > 300) return 'Title must be 300 characters or fewer';
+  }
+  for (const k of ['planned_start', 'target_date']) {
+    if (b[k] !== undefined && b[k] !== null && b[k] !== '' && !isValidIsoDate(b[k])) return `${k.replace('_', ' ')} is not a valid date (YYYY-MM-DD)`;
+  }
+  if (!partial && !b.target_date) return 'Target completion date is required';
+  if (b.planned_start && b.target_date && String(b.target_date).slice(0, 10) < String(b.planned_start).slice(0, 10)) {
+    return 'Target date cannot be before the planned start';
+  }
+  if (b.status !== undefined && !MILESTONE_STATUSES.includes(b.status)) return `Status must be one of: ${MILESTONE_STATUSES.join(', ')}`;
+  if (b.priority !== undefined && !MILESTONE_PRIORITIES.includes(b.priority)) return `Priority must be one of: ${MILESTONE_PRIORITIES.join(', ')}`;
+  if (b.completion_pct !== undefined) {
+    const n = Number(b.completion_pct);
+    if (!Number.isInteger(n) || n < 0 || n > 100) return 'Completion must be a whole number from 0 to 100';
+  }
+  if (b.responsible_user_id !== undefined && b.responsible_user_id !== null && b.responsible_user_id !== '' && !UUID_RE.test(String(b.responsible_user_id))) {
+    return 'Responsible person is not valid';
+  }
+  for (const k of ['description', 'remarks', 'responsible_name']) {
+    if (b[k] !== undefined && b[k] !== null && typeof b[k] !== 'string') return `${k} must be text`;
+    if (typeof b[k] === 'string' && b[k].length > 5000) return `${k} is too long`;
+  }
+  return null;
+}
+
+const PM_SELECT = `
+  SELECT pm.*, pm.planned_start::text AS planned_start, pm.target_date::text AS target_date,
+         (pm.status <> 'completed' AND pm.target_date < CURRENT_DATE) AS is_overdue,
+         COALESCE(up.full_name, pm.responsible_name) AS responsible
+  FROM project_milestones pm LEFT JOIN user_profiles up ON up.id = pm.responsible_user_id`;
+
+router.get('/:id/milestones', async (req: Request, res: Response) => {
+  try {
+    if (!(await requireProjectTick(req, res, req.params.id, 'can_view_overview'))) return;
+    const r = await query(`${PM_SELECT} WHERE pm.project_id = $1 ORDER BY pm.target_date NULLS LAST, pm.created_at`, [req.params.id]);
+    res.json(r.rows);
+  } catch (err: any) {
+    console.error('[PROJECTS] GET milestones error:', err);
+    res.status(500).json({ error: 'Failed to load project milestones' });
+  }
+});
+
+// Normalise status / completion so they never contradict each other.
+function milestoneFields(b: any, current: any | null) {
+  const status = b.status ?? current?.status ?? 'planned';
+  let pct = b.completion_pct !== undefined ? Number(b.completion_pct) : Number(current?.completion_pct ?? 0);
+  if (status === 'completed') pct = 100;
+  else if (pct === 100 && b.status !== undefined) pct = 99; // reopened from completed
+  const pick = (k: string, fallback: any = null) => (b[k] !== undefined ? (b[k] === '' ? null : b[k]) : (current ? current[k] : fallback));
+  return {
+    title: b.title !== undefined ? b.title.trim() : current?.title,
+    description: pick('description'),
+    planned_start: pick('planned_start'),
+    target_date: pick('target_date'),
+    responsible_user_id: pick('responsible_user_id'),
+    responsible_name: pick('responsible_name'),
+    priority: b.priority ?? current?.priority ?? 'medium',
+    status,
+    completion_pct: pct,
+    remarks: pick('remarks'),
+  };
+}
+
+router.post('/:id/milestones', async (req: Request, res: Response) => {
+  const err = validateProjectMilestone(req.body || {}, false);
+  if (err) return res.status(400).json({ error: err });
+  try {
+    if (!(await requireProjectTick(req, res, req.params.id, 'can_manage_milestones'))) return;
+    const f = milestoneFields(req.body, null);
+    const r = await query(
+      `INSERT INTO project_milestones (project_id, title, description, planned_start, target_date, responsible_user_id,
+         responsible_name, priority, status, completion_pct, remarks, completed_at, created_by)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, CASE WHEN $9 = 'completed' THEN now() END, $12) RETURNING id`,
+      [req.params.id, f.title, f.description, f.planned_start, f.target_date, f.responsible_user_id, f.responsible_name,
+        f.priority, f.status, f.completion_pct, f.remarks, req.user!.id]
+    );
+    await logAuditEvent({
+      userId: req.user!.id, action: 'CREATE', entityType: 'project_milestone', entityId: r.rows[0].id,
+      newValue: f, remarks: `Added project milestone "${f.title}"`,
+    });
+    const row = await query(`${PM_SELECT} WHERE pm.id = $1`, [r.rows[0].id]);
+    res.status(201).json(row.rows[0]);
+  } catch (e: any) {
+    console.error('[PROJECTS] POST milestone error:', e);
+    res.status(500).json({ error: 'Failed to add project milestone' });
+  }
+});
+
+router.put('/:id/milestones/:milestoneId', async (req: Request, res: Response) => {
+  if (!UUID_RE.test(String(req.params.milestoneId))) return res.status(400).json({ error: 'Invalid milestone id' });
+  const err = validateProjectMilestone(req.body || {}, true);
+  if (err) return res.status(400).json({ error: err });
+  try {
+    if (!(await requireProjectTick(req, res, req.params.id, 'can_manage_milestones'))) return;
+    const cur = await query('SELECT * FROM project_milestones WHERE id = $1 AND project_id = $2', [req.params.milestoneId, req.params.id]);
+    if (!cur.rows[0]) return res.status(404).json({ error: 'Milestone not found' });
+    const f = milestoneFields(req.body, { ...cur.rows[0], planned_start: cur.rows[0].planned_start, target_date: cur.rows[0].target_date });
+    if (f.planned_start && f.target_date && String(f.target_date).slice(0, 10) < String(f.planned_start).slice(0, 10)) {
+      return res.status(400).json({ error: 'Target date cannot be before the planned start' });
+    }
+    await query(
+      `UPDATE project_milestones SET title=$2, description=$3, planned_start=$4, target_date=$5, responsible_user_id=$6,
+         responsible_name=$7, priority=$8, status=$9, completion_pct=$10, remarks=$11,
+         completed_at = CASE WHEN $9 = 'completed' THEN COALESCE(completed_at, now()) ELSE NULL END, updated_at = now()
+       WHERE id = $1`,
+      [req.params.milestoneId, f.title, f.description, f.planned_start, f.target_date, f.responsible_user_id,
+        f.responsible_name, f.priority, f.status, f.completion_pct, f.remarks]
+    );
+    const old = cur.rows[0];
+    const changed = Object.fromEntries(Object.entries(f).filter(([k, v]) => String(old[k] ?? '').slice(0, 10) !== String(v ?? '').slice(0, 10) || (k !== 'planned_start' && k !== 'target_date' && String(old[k] ?? '') !== String(v ?? ''))));
+    await logAuditEvent({
+      userId: req.user!.id, action: 'UPDATE', entityType: 'project_milestone', entityId: req.params.milestoneId,
+      oldValue: Object.fromEntries(Object.keys(changed).map((k) => [k, old[k]])), newValue: changed,
+      remarks: typeof req.body.remarks === 'string' && req.body.remarks.trim() ? req.body.remarks.trim() : `Updated project milestone "${f.title}"`,
+    });
+    const row = await query(`${PM_SELECT} WHERE pm.id = $1`, [req.params.milestoneId]);
+    res.json(row.rows[0]);
+  } catch (e: any) {
+    console.error('[PROJECTS] PUT milestone error:', e);
+    res.status(500).json({ error: 'Failed to update project milestone' });
+  }
+});
+
+router.delete('/:id/milestones/:milestoneId', async (req: Request, res: Response) => {
+  if (!UUID_RE.test(String(req.params.milestoneId))) return res.status(400).json({ error: 'Invalid milestone id' });
+  try {
+    if (!(await requireProjectTick(req, res, req.params.id, 'can_manage_milestones'))) return;
+    const del = await query('DELETE FROM project_milestones WHERE id = $1 AND project_id = $2 RETURNING *', [req.params.milestoneId, req.params.id]);
+    if (!del.rows[0]) return res.status(404).json({ error: 'Milestone not found' });
+    await logAuditEvent({
+      userId: req.user!.id, action: 'DELETE', entityType: 'project_milestone', entityId: req.params.milestoneId,
+      oldValue: del.rows[0], remarks: `Deleted project milestone "${del.rows[0].title}"`,
+    });
+    res.json({ message: 'Milestone deleted' });
+  } catch (e: any) {
+    console.error('[PROJECTS] DELETE milestone error:', e);
+    res.status(500).json({ error: 'Failed to delete project milestone' });
+  }
+});
+
+/** GET /api/projects/:id/milestones/:milestoneId/history — audit trail of a project milestone. */
+router.get('/:id/milestones/:milestoneId/history', async (req: Request, res: Response) => {
+  if (!UUID_RE.test(String(req.params.milestoneId))) return res.status(400).json({ error: 'Invalid milestone id' });
+  try {
+    if (!(await requireProjectTick(req, res, req.params.id, 'can_view_overview'))) return;
+    const own = await query('SELECT 1 FROM project_milestones WHERE id = $1 AND project_id = $2', [req.params.milestoneId, req.params.id]);
+    if (!own.rows[0]) return res.status(404).json({ error: 'Milestone not found' });
+    const r = await query(
+      `SELECT al.action, al.old_value, al.new_value, al.remarks, al.performed_at, up.full_name AS by_name
+       FROM audit_logs al LEFT JOIN user_profiles up ON up.id = al.performed_by
+       WHERE al.entity_type = 'project_milestone' AND al.entity_id = $1 ORDER BY al.performed_at DESC`,
+      [req.params.milestoneId]
+    );
+    res.json(r.rows);
+  } catch (e: any) {
+    console.error('[PROJECTS] GET milestone history error:', e);
+    res.status(500).json({ error: 'Failed to load history' });
   }
 });
 

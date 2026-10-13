@@ -27,15 +27,19 @@ async function runComprehensiveVerification() {
   console.log('   SC LAB PORTAL — FULL SYSTEM END-TO-END VERIFICATION SUITE    ');
   console.log('================================================================\n');
 
-  const adminId = '00000000-0000-0000-0000-000000000001';
-  const adminEmail = 'annjan0077@gmail.com';
-  const userId = '6e6852d5-3505-461e-839a-e60b1c781083';
-  const userEmail = 'annjan7777@gmail.com';
+  // Resolve fixtures from the database instead of hard-coding one environment's IDs.
+  const adminRow = (await query("SELECT id, email, full_name, user_role FROM user_profiles WHERE user_role IN ('admin','super_admin') AND is_active = true ORDER BY created_at LIMIT 1")).rows[0];
+  const userRow = (await query("SELECT id, email FROM user_profiles WHERE user_role = 'user' AND is_active = true ORDER BY created_at LIMIT 1")).rows[0];
+  if (!adminRow || !userRow) throw new Error('E2E needs one active admin and one active user in the test database');
+  const adminId: string = adminRow.id;
+  const adminEmail: string = adminRow.email;
+  const userId: string = userRow.id;
+  const userEmail: string = userRow.email;
 
   const adminToken = jwt.sign({ userId: adminId, email: adminEmail }, JWT_SECRET, { expiresIn: '2h' });
   const userToken = jwt.sign({ userId, email: userEmail }, JWT_SECRET, { expiresIn: '2h' });
 
-  const BASE_URL = 'http://localhost:3001/api';
+  const BASE_URL = process.env.API_BASE_URL || 'http://localhost:3001/api';
 
   try {
     // -------------------------------------------------------------------------
@@ -529,9 +533,9 @@ async function runComprehensiveVerification() {
 
     const approveLog = activityLogs.find((l: any) => l.action === 'change_request_approved');
     recordTest(
-      'Activity feed displays performer name ("Annjan") and role ("admin")',
+      'Activity feed displays the acting admin\'s name and role',
       'ADMIN',
-      approveLog && approveLog.user_name === 'Annjan' && approveLog.user_role === 'admin',
+      approveLog && approveLog.user_name === adminRow.full_name && approveLog.user_role === adminRow.user_role,
       `Performer: ${approveLog?.user_name} [${approveLog?.user_role}]`
     );
 
