@@ -4,6 +4,7 @@ import { useAuth, PermissionName } from '../contexts/AuthContext';
 import NotificationBell from './NotificationBell';
 import ThemeToggle from './ThemeToggle';
 import SkillReminderModal from './SkillReminderModal';
+import FormReminderModal from './FormReminderModal';
 import DailyTodoFloatingButton from './DailyTodo/DailyTodoFloatingButton';
 import AiConnectorModal from './AiConnectorModal';
 import { BrandLogo } from './ui';
@@ -27,6 +28,7 @@ import {
   Briefcase,
   BarChart3,
   Bot,
+  ClipboardCheck,
 } from 'lucide-react';
 
 interface LayoutProps {
@@ -65,6 +67,8 @@ export default function Layout({ children }: LayoutProps) {
     { icon: FolderOpen, label: 'My Repository', path: '/repository', permissions: ['view_repository'] as const, hideIfAdmin: true },
     { icon: FileText, label: 'Reports', path: '/admin/reports', permissions: ['view_reports', 'generate_reports'] as const },
     { icon: Settings, label: 'Settings', path: '/admin/settings', permissions: ['manage_settings'] as const },
+    { icon: ClipboardCheck, label: 'Forms', path: '/forms', permissions: [] },
+    { icon: ClipboardCheck, label: 'Manage Forms', path: '/forms/admin', permissions: [] as const, adminOnly: true },
   ];
 
   const menuItems = allMenuItems.filter((item) => {
@@ -215,6 +219,7 @@ export default function Layout({ children }: LayoutProps) {
       </div>
 
       <SkillReminderModal />
+      <FormReminderModal />
       {aiConnectorOpen && <AiConnectorModal onClose={() => setAiConnectorOpen(false)} />}
       <DailyTodoFloatingButton />
     </div>

@@ -84,6 +84,9 @@ interface AuthContextType {
   skillStatus: SkillReminderStatus | null;
   dismissSkillReminder: () => Promise<void>;
   refreshSkillStatus: () => Promise<void>;
+  /** Next SC Lab form to pop up (open, meant for this user, not yet filled or skipped). */
+  formPrompt: { id: string; title: string } | null;
+  refreshFormPrompt: () => Promise<void>;
   hasPermission: (permission: PermissionName) => boolean;
   hasAnyPermission: (permissions: PermissionName[]) => boolean;
   hasAllPermissions: (permissions: PermissionName[]) => boolean;
@@ -97,6 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [permissions, setPermissions] = useState<Set<string>>(new Set());
   const [skillStatus, setSkillStatus] = useState<SkillReminderStatus | null>(null);
+  const [formPrompt, setFormPrompt] = useState<{ id: string; title: string } | null>(null);
 
   useEffect(() => {
     const isPublicPath = (pathname: string) => {
@@ -201,6 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (data.skillStatus) {
           setSkillStatus(data.skillStatus);
         }
+        setFormPrompt(data.formPrompt || null);
       }
     } catch {
       setToken(null);
@@ -218,6 +223,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore background refresh errors
     }
+  };
+
+  const refreshFormPrompt = async () => {
+    const { data } = await api.get<{ form: { id: string; title: string } | null }>('/api/forms/prompt');
+    if (data) setFormPrompt(data.form);
   };
 
   const dismissSkillReminder = async () => {
@@ -241,6 +251,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (data.skillStatus) {
         setSkillStatus(data.skillStatus);
       }
+      setFormPrompt(data.formPrompt || null);
       return { error: null, profile: data.profile };
     } catch (error) {
       return { error: error as Error, profile: null };
@@ -271,6 +282,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
     setPermissions(new Set());
     setSkillStatus(null);
+    setFormPrompt(null);
   };
 
   const reloadProfile = async () => {
@@ -298,7 +310,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider value={{
       user, profile, session: null, loading,
       signIn, signUp, signOut, reloadProfile,
-      permissions, skillStatus, dismissSkillReminder, refreshSkillStatus,
+      permissions, skillStatus, dismissSkillReminder, refreshSkillStatus, formPrompt, refreshFormPrompt,
       hasPermission, hasAnyPermission, hasAllPermissions,
     }}>
       {children}
