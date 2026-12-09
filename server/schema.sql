@@ -875,3 +875,16 @@ CREATE TABLE IF NOT EXISTS project_achievements (
 
 CREATE INDEX IF NOT EXISTS idx_project_achievements_project_id ON project_achievements(project_id, created_at DESC);
 
+
+-- PHASE 2: Several files on each purchase request
+CREATE TABLE IF NOT EXISTS purchase_request_files (
+  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  purchase_request_id uuid NOT NULL REFERENCES purchase_requests(id) ON DELETE CASCADE,
+  original_name text NOT NULL,
+  stored_path text NOT NULL,
+  mime_type text NOT NULL,
+  size_bytes bigint NOT NULL,
+  uploaded_by uuid REFERENCES user_profiles(id) ON DELETE SET NULL,
+  created_at timestamptz DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_purchase_request_files_request ON purchase_request_files(purchase_request_id, created_at);
