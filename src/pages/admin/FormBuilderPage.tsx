@@ -209,9 +209,9 @@ export default function FormBuilderPage() {
               </span>
               <span className="text-sm font-semibold text-gray-500 dark:text-slate-400">Question {i + 1}</span>
               <div className="ml-auto flex gap-1">
-                <Button variant="ghost" size="lg" className="w-11 px-0" aria-label="Move up" disabled={i === 0} onClick={() => move(i, i - 1)}><ArrowUp className="w-4 h-4" /></Button>
-                <Button variant="ghost" size="lg" className="w-11 px-0" aria-label="Move down" disabled={i === questions.length - 1} onClick={() => move(i, i + 1)}><ArrowDown className="w-4 h-4" /></Button>
-                <Button variant="ghost" size="lg" className="w-11 px-0 text-red-600 dark:text-red-400" aria-label="Delete question"
+                <Button variant="ghost" size="lg" className="w-11 !px-0" aria-label="Move up" disabled={i === 0} onClick={() => move(i, i - 1)}><ArrowUp className="w-4 h-4" /></Button>
+                <Button variant="ghost" size="lg" className="w-11 !px-0" aria-label="Move down" disabled={i === questions.length - 1} onClick={() => move(i, i + 1)}><ArrowDown className="w-4 h-4" /></Button>
+                <Button variant="ghost" size="lg" className="w-11 !px-0 text-red-600 dark:text-red-400" aria-label="Delete question"
                   disabled={q.has_answers || questions.length === 1}
                   title={q.has_answers ? 'This question has answers and cannot be deleted' : undefined}
                   onClick={() => setQuestions((qs) => qs.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4" /></Button>
@@ -234,7 +234,7 @@ export default function FormBuilderPage() {
                   <div key={oi} className="flex gap-2">
                     <Input aria-label={`Option ${oi + 1}`} value={o} className="h-11"
                       onChange={(e) => update(i, { options: q.options.map((x, xi) => (xi === oi ? e.target.value : x)) })} />
-                    <Button variant="ghost" size="lg" className="w-11 px-0 shrink-0" aria-label={`Remove option ${oi + 1}`} disabled={q.options.length === 1}
+                    <Button variant="ghost" size="lg" className="w-11 !px-0 shrink-0" aria-label={`Remove option ${oi + 1}`} disabled={q.options.length === 1}
                       onClick={() => update(i, { options: q.options.filter((_, xi) => xi !== oi) })}><X className="w-4 h-4" /></Button>
                   </div>
                 ))}
