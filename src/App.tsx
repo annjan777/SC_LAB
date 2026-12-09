@@ -29,6 +29,7 @@ import AdminSettingsPage from './pages/admin/AdminSettingsPage';
 import AdminWorkOverviewPage from './pages/admin/AdminWorkOverviewPage';
 import ProjectProgressPage from './pages/admin/ProjectProgressPage';
 import AdminRepositoryPage from './pages/admin/AdminRepositoryPage';
+import LeaveDecisionPage from './pages/LeaveDecisionPage';
 import { isProfileCompleted } from './utils/userValidation';
 
 function HomeRedirect() {
@@ -301,6 +302,17 @@ function App() {
           <Route
             path="/admin/inventory"
             element={<Navigate to="/inventory" replace />}
+          />
+
+          <Route
+            path="/leave-decision"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <LeaveDecisionPage />
+                </Layout>
+              </ProtectedRoute>
+            }
           />
 
           <Route path="/" element={<HomeRedirect />} />
