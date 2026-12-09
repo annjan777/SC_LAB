@@ -37,7 +37,10 @@ export function maskSuperAdminRoles<T>(value: T): T {
   let out: Record<string, unknown> | null = null;
   for (const key of Object.keys(value)) {
     const v = value[key];
-    const masked = /role/i.test(key) && isSuperAdminName(v) ? 'admin' : maskSuperAdminRoles(v);
+    const roleKey = /role/i.test(key);
+    const masked = roleKey && isSuperAdminName(v) ? 'admin'
+      : roleKey && Array.isArray(v) && v.some(isSuperAdminName) ? v.map((x) => (isSuperAdminName(x) ? 'admin' : x))
+      : maskSuperAdminRoles(v);
     if (masked !== v) (out ??= { ...value })[key] = masked;
   }
   return (out ?? value) as T;

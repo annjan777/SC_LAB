@@ -94,6 +94,16 @@ async function main() {
   const { super: sup, admin1, admin2, member, member2 } = users;
   await drain(); sent.length = 0;
 
+  // 0. Master switch: new notification emails are dropped (not stored up) until EMAIL_NOTIFICATIONS_ENABLED=true;
+  //    broadcasts and reminders, which sent before this feature, are unaffected.
+  delete process.env.EMAIL_NOTIFICATIONS_ENABLED;
+  check(await queueEmails('leave_new', { userIds: [admin1.id] }, () => ({ subject: 's', text: 't', html: 'h' })) === 0,
+    'switch off: new notification email is not queued');
+  check(await queueEmails('reminders', { userIds: [admin1.id] }, () => ({ subject: 's', text: 't', html: 'h' })) === 1,
+    'switch off: reminders still queue');
+  await drain(); sent.length = 0;
+  process.env.EMAIL_NOTIFICATIONS_ENABLED = 'true';
+
   // 1. Settings permissions matrix
   const boot = { id: '00000000-0000-0000-0000-000000000001', user_role: 'admin' };
   const matrix: Array<[any, any, boolean, string]> = [

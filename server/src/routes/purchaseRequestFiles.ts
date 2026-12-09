@@ -218,4 +218,10 @@ router.delete('/:fileId', authenticate, async (req: Request, res: Response) => {
   }
 });
 
+/** Paths of a request's files, read before the request is deleted (its rows go by ON DELETE CASCADE). */
+export async function requestFilePaths(requestId: string): Promise<string[]> {
+  const r = await query('SELECT stored_path FROM purchase_request_files WHERE purchase_request_id = $1', [requestId]);
+  return r.rows.map((row: any) => resolveStoredPath(row.stored_path)).filter((p: string | null): p is string => !!p);
+}
+
 export default router;

@@ -18,7 +18,7 @@ const { query, pool } = await import('../config/database.js');
 const { optionalAuthenticate } = await import('../middleware/auth.js');
 const { enforceRbac } = await import('../middleware/rbacMiddleware.js');
 const { ensurePhase2Schema } = await import('../scripts/ensurePhase2Schema.js');
-const { default: router, isAllowedFile } = await import('../routes/purchaseRequestFiles.js');
+const { default: router, isAllowedFile, requestFilePaths } = await import('../routes/purchaseRequestFiles.js');
 
 let passed = 0, failed = 0;
 function check(name: string, ok: boolean, extra = '') {
@@ -142,7 +142,10 @@ async function main() {
     const adminDel = await fetch(`${base}/${pdfRow.id}`, { method: 'DELETE', headers: auth(admin) });
     check('admin deletes requester\'s file', adminDel.status === 200);
 
-    // Cascade
+    // Cascade; the crud delete unlinks what requestFilePaths lists
+    const leftover = await requestFilePaths(pr.id);
+    const leftRows = (await query('SELECT 1 FROM purchase_request_files WHERE purchase_request_id = $1', [pr.id])).rows.length;
+    check('requestFilePaths finds every remaining file on disk', leftRows > 0 && leftover.length === leftRows && leftover.every((p) => fs.existsSync(p)));
     await query('DELETE FROM purchase_requests WHERE id = $1', [pr.id]);
     check('rows cascade when the request is deleted',
       (await query('SELECT 1 FROM purchase_request_files WHERE purchase_request_id = $1', [pr.id])).rows.length === 0);

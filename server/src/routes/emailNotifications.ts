@@ -37,7 +37,7 @@ router.put('/settings/:userId', authenticate, async (req: Request, res: Response
     if (!canEditEmailSettings(req.user!, target)) {
       return res.status(403).json({
         error: target.id === req.user!.id
-          ? 'You cannot change your own email settings. Ask a super admin.'
+          ? 'You cannot change your own email settings. Ask an administrator.'
           : 'You are not allowed to change this person\'s email settings.',
       });
     }

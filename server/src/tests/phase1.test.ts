@@ -72,6 +72,8 @@ function unitTests() {
   check('mask: user_role and nested *_role become admin', masked.user_role === 'admin' && masked.nested[0].uploader_role === 'admin');
   check('mask: keys without "role" are left alone', masked.nested[0].name === 'super_admin' && masked.other === 'super_admin');
   check('mask: input is not mutated', row.user_role === 'super_admin' && row.nested[0].uploader_role === 'Super Admin');
+  const names = maskSuperAdminRoles({ role_names: ['student', 'super_admin'] });
+  check('mask: role name lists are masked too', names.role_names.join() === 'student,admin');
   const plain = [{ user_role: 'admin' }];
   check('mask: unchanged values keep identity (no copies)', maskSuperAdminRoles(plain) === plain);
 }

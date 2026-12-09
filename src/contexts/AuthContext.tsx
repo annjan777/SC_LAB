@@ -94,6 +94,12 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Hard redirects lose router state, so the page to return to after sign-in travels as ?next= (e.g. an emailed leave link).
+function loginUrl(extra: Record<string, string> = {}): string {
+  const params = new URLSearchParams({ ...extra, next: window.location.pathname + window.location.search });
+  return `/login?${params}`;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<{ id: string; email: string } | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -145,7 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signOut();
         setLoading(false);
         if (!isPublicPath(window.location.pathname)) {
-          window.location.href = '/login';
+          window.location.href = loginUrl();
         }
       } else {
         loadSession();
@@ -169,7 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           console.warn('[AUTH] 2-hour active session expired. Logging out.');
           signOut();
           if (!isPublicPath(window.location.pathname)) {
-            window.location.href = '/login?session_expired=true';
+            window.location.href = loginUrl({ session_expired: 'true' });
           }
         }
       }
@@ -178,7 +184,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const handleUnauthorized = () => {
       signOut();
       if (!isPublicPath(window.location.pathname)) {
-        window.location.href = '/login';
+        window.location.href = loginUrl();
       }
     };
     window.addEventListener('auth:unauthorized', handleUnauthorized);

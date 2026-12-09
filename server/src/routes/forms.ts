@@ -1,4 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import { isSuperAdminName, viewerIsSuperAdmin } from '../utils/superAdminMask.js';
 import multer from 'multer';
 import path from 'path';
 import crypto from 'crypto';
@@ -17,7 +18,7 @@ const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || path.join(process.cwd(
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: FILE_MAX_BYTES, files: 50 },
+  limits: { fileSize: FILE_MAX_BYTES, files: 10 },
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname || '').toLowerCase();
     if (!FILE_ALLOWED_EXT.includes(ext) || !FILE_ALLOWED_MIME.includes(file.mimetype)) {
@@ -115,10 +116,10 @@ router.get('/admin/list', authenticate, requireAdmin, async (_req, res) => {
 });
 
 // GET /api/forms/admin/roles — roles to pick an audience from
-router.get('/admin/roles', authenticate, requireAdmin, async (_req, res) => {
+router.get('/admin/roles', authenticate, requireAdmin, async (req, res) => {
   try {
     const r = await query('SELECT id, name FROM roles ORDER BY name');
-    res.json(r.rows);
+    res.json(r.rows.filter((row: any) => viewerIsSuperAdmin(req) || !isSuperAdminName(row.name)));
   } catch (err) { fail(res, err); }
 });
 
@@ -390,12 +391,21 @@ router.get('/:id', authenticate, checkId, async (req, res) => {
 });
 
 // POST /api/forms/:id/respond — multipart: `answers` (JSON) + files named file_<questionId>
-router.post('/:id/respond', authenticate, checkId, parseUpload, async (req, res) => {
+// Access is checked before the upload is read, so people outside the audience can't make the server buffer files.
+async function respondGate(req: Request, res: Response, next: NextFunction) {
   try {
     const m = await loadFormForMember(req.params.id, req.user!.id);
     if (!m) return res.status(404).json({ error: 'Form not found' });
     if (!isOpen(m.form)) return res.status(409).json({ error: 'This form is closed and no longer accepts responses' });
     if (m.response?.status === 'submitted') return res.status(409).json({ error: 'You have already filled this form' });
+    res.locals.memberForm = m;
+    next();
+  } catch (err) { fail(res, err); }
+}
+
+router.post('/:id/respond', authenticate, checkId, respondGate, parseUpload, async (req, res) => {
+  try {
+    const m = res.locals.memberForm;
 
     let answers: Record<string, any> = {};
     try {

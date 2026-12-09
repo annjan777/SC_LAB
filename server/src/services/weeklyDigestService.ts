@@ -39,6 +39,11 @@ interface Section { title: string; items: string[] }
  * Builds and queues one digest per person for the week of `now`. People with nothing to report
  * are skipped; email_digest_log makes a second run for the same week send nothing.
  */
+// Same "done" rule as the dashboard (routes/dashboard.ts WORK_ROWS_SQL): admin-approved, or latest progress update completed.
+const WORK_STILL_OPEN = `LOWER(COALESCE(aw.admin_status, 'pending')) NOT IN ('completed','approved','rejected')
+  AND COALESCE((SELECT pu.status FROM progress_updates pu WHERE pu.work_id = aw.id
+                ORDER BY pu.update_date DESC, pu.created_at DESC LIMIT 1), '') <> 'completed'`;
+
 export async function runWeeklyDigest(now: Date = new Date()): Promise<{ week: string; queued: number }> {
   const week = digestWeekKey(now);
   const todayIst = new Date(now.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
@@ -53,14 +58,14 @@ export async function runWeeklyDigest(now: Date = new Date()): Promise<{ week: s
        ORDER BY updated_at`, [since, now]),
     query(
       `SELECT aw.user_id, aw.issue_key, aw.work_title, aw.end_date::text AS due, up.full_name
-       FROM assigned_works aw LEFT JOIN user_profiles up ON up.id = aw.user_id
-       WHERE aw.end_date < $1::date AND LOWER(COALESCE(aw.admin_status, 'pending')) NOT IN ('completed','approved','rejected')
+       FROM assigned_works aw JOIN user_profiles up ON up.id = aw.user_id AND COALESCE(up.is_active, true)
+       WHERE aw.end_date < $1::date AND ${WORK_STILL_OPEN}
        ORDER BY aw.end_date`, [todayIst]),
     query(
       `SELECT aw.user_id, aw.issue_key, aw.work_title, m.title, m.target_date::text AS due, up.full_name
-       FROM work_milestones m JOIN assigned_works aw ON aw.id = m.work_id LEFT JOIN user_profiles up ON up.id = aw.user_id
-       WHERE m.target_date < $1::date AND m.status <> 'completed'
-         AND LOWER(COALESCE(aw.admin_status, 'pending')) NOT IN ('completed','approved','rejected')
+       FROM work_milestones m JOIN assigned_works aw ON aw.id = m.work_id
+       JOIN user_profiles up ON up.id = aw.user_id AND COALESCE(up.is_active, true)
+       WHERE m.target_date < $1::date AND m.status <> 'completed' AND ${WORK_STILL_OPEN}
        ORDER BY m.target_date`, [todayIst]),
     query(
       `SELECT pr.item_name, up.full_name FROM purchase_requests pr LEFT JOIN user_profiles up ON up.id = pr.requested_by

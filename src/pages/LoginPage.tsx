@@ -25,7 +25,8 @@ export default function LoginPage() {
     if (params.get('session_expired') === 'true') {
       setError('Your session has expired after 2 hours. Please sign in again.');
       // Remove query param from browser address bar so it doesn't persist on refresh or navigation
-      window.history.replaceState({}, '', window.location.pathname);
+      const next = params.get('next');
+      window.history.replaceState({}, '', window.location.pathname + (next ? `?next=${encodeURIComponent(next)}` : ''));
     } else if (location.state?.message) {
       setSuccessMessage(location.state.message);
       setTimeout(() => setSuccessMessage(''), 5000);
@@ -48,7 +49,7 @@ export default function LoginPage() {
       navigate('/complete-profile');
     } else {
       // Back to the page that sent them to sign in; only same-site paths.
-      const from = location.state?.from;
+      const from = location.state?.from ?? new URLSearchParams(location.search).get('next');
       navigate(typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/dashboard');
     }
   };

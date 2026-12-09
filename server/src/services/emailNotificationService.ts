@@ -104,6 +104,9 @@ export async function queueEmails(
   to: { userIds?: string[]; emails?: string[] },
   build: (r: Recipient) => EmailContent | Promise<EmailContent>
 ): Promise<number> {
+  // Master switch for the new notification emails (broadcasts and reminders already ran before and stay on).
+  // Off until the lab turns it on, so a first deploy can't email everyone; nothing is stored up meanwhile.
+  if (!['admin_broadcast', 'reminders'].includes(type) && process.env.EMAIL_NOTIFICATIONS_ENABLED !== 'true') return 0;
   const recipients = await allowedRecipients(type, to);
   if (!recipients.length) return 0;
   const values: any[] = [];
@@ -194,7 +197,8 @@ async function sendOne(job: any): Promise<void> {
       text: job.body_text,
       html: job.body_html,
     });
-    await query(`UPDATE email_log SET status = 'sent', attempts = $2, error = NULL, sent_at = now() WHERE id = $1`, [job.id, attempts]);
+    // Sent mail keeps no body: leave emails hold single-use decision links that shouldn't sit in backups.
+    await query(`UPDATE email_log SET status = 'sent', attempts = $2, error = NULL, sent_at = now(), body_text = '', body_html = '' WHERE id = $1`, [job.id, attempts]);
     console.log(`[EMAIL] sent #${job.id} (${job.type}) to ${job.recipient_email}`);
   } catch (err: any) {
     const error = String(err?.message || err).slice(0, 1000);
@@ -270,6 +274,6 @@ export function emailLayout(title: string, bodyHtml: string, buttons: Array<{ la
   ${bodyHtml}
   ${btns ? `<div style="margin:20px 0;">${btns}</div>` : ''}
   <p style="color:#6b7280;font-size:12px;margin-top:24px;">${esc(cfg.appName)} &middot; <a href="${esc(cfg.appUrl)}">${esc(cfg.appUrl)}</a><br>
-  To change which emails you receive, ask a super admin.</p>
+  To change which emails you receive, ask an administrator.</p>
 </div>`;
 }

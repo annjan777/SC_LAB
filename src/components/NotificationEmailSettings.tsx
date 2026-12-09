@@ -82,7 +82,7 @@ export default function NotificationEmailSettings({ userId, mode }: { userId: st
       <p className="text-sm text-gray-500 dark:text-slate-400 mb-3">
         {editable
           ? 'Which emails this person gets. Changes save right away. In-app notifications are always on.'
-          : 'Which emails you get. Ask a super admin to change these. In-app notifications are always on.'}
+          : 'Which emails you get. Ask an administrator to change these. In-app notifications are always on.'}
       </p>
       {error && <div className="mb-3"><Alert>{error}</Alert></div>}
       {saved && <p className="text-xs text-emerald-700 dark:text-emerald-400 mb-2" role="status">Saved</p>}

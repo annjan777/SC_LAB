@@ -6,6 +6,8 @@ import { logAuditEvent } from '../services/auditLogger.js';
 import { createNotification } from '../services/notificationService.js';
 import { sendEquipmentReturnReminderEmail } from '../utils/email.js';
 import { onRequestSaved } from '../services/notificationEventsService.js';
+import { requestFilePaths } from './purchaseRequestFiles.js';
+import fs from 'fs';
 
 interface CrudOptions {
   table: string;
@@ -594,7 +596,9 @@ export function createCrudRouter(opts: CrudOptions) {
         return res.status(403).json({ error: `This request has already been ${existing.rows[0].status} and is kept for the record` });
       }
 
+      const filesToRemove = table === 'purchase_requests' ? await requestFilePaths(req.params.id) : [];
       await query(`DELETE FROM ${safeTable} WHERE id = $1`, [req.params.id]);
+      for (const p of filesToRemove) fs.promises.unlink(p).catch(() => {});
 
       await logAuditEvent({
         userId: req.user?.id,

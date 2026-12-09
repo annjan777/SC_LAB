@@ -154,7 +154,6 @@ export default function FormBuilderPage() {
 
       <Card className="p-4 sm:p-5 mt-4">
         <h2 className="text-base font-semibold text-gray-900 dark:text-slate-100">Who should fill it?</h2>
-        <p className="text-xs text-gray-500 dark:text-slate-400 mb-3">Super admins are never asked to fill forms.</p>
         <label className="flex items-center gap-3 min-h-[44px]">
           <input type="checkbox" className="w-5 h-5 accent-blue-600" checked={audience.all} onChange={(e) => setAudience({ ...audience, all: e.target.checked })} />
           <span className="text-sm font-medium text-gray-800 dark:text-slate-200">Everyone in the lab</span>
