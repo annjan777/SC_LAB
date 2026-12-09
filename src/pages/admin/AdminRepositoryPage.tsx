@@ -112,7 +112,7 @@ export default function AdminRepositoryPage() {
 
     switch (activeTab) {
       case 'all_users':
-        filtered = documents.filter(doc => doc.uploader_role !== 'admin');
+        filtered = documents.filter(doc => doc.uploader_role !== 'admin' && doc.uploader_role !== 'super_admin');
         break;
       case 'my_documents':
         filtered = documents.filter(doc => doc.uploaded_by === user?.id);
@@ -194,7 +194,8 @@ export default function AdminRepositoryPage() {
     try {
       const { data, error } = await api.get('/api/repository/url/' + documentId);
       if (error || !data?.url) throw error || new Error('Document URL not available');
-      window.open(data.url, '_blank');
+      // A new tab can't send the Authorization header; stored files need the ?token= the server accepts on download paths.
+      window.open(data.is_external ? data.url : `${data.url}?token=${encodeURIComponent(getStoredToken() || '')}`, '_blank');
     } catch (error) {
       console.error('Error viewing document:', error);
       setMessage({ type: 'error', text: 'Failed to open document' });
@@ -740,7 +741,7 @@ function UploadDocumentModal({ onClose, onSuccess, users }: UploadDocumentModalP
           <h2 className="text-xl font-bold text-gray-900">Upload Document</h2>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600"
+            className="p-2.5 -m-2.5 text-gray-400 hover:text-gray-600"
             disabled={loading}
           >
             <X className="h-6 w-6" />
@@ -778,7 +779,7 @@ function UploadDocumentModal({ onClose, onSuccess, users }: UploadDocumentModalP
               <button
                 type="button"
                 onClick={() => setInputType('file')}
-                className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border text-sm font-semibold transition ${
+                className={`flex items-center justify-center gap-2 min-h-[44px] py-2.5 px-4 rounded-xl border text-sm font-semibold transition ${
                   inputType === 'file'
                     ? 'border-blue-600 bg-blue-50/80 text-blue-700 shadow-sm'
                     : 'border-gray-200 hover:border-gray-300 text-gray-600 hover:bg-gray-50'
@@ -790,7 +791,7 @@ function UploadDocumentModal({ onClose, onSuccess, users }: UploadDocumentModalP
               <button
                 type="button"
                 onClick={() => setInputType('link')}
-                className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border text-sm font-semibold transition ${
+                className={`flex items-center justify-center gap-2 min-h-[44px] py-2.5 px-4 rounded-xl border text-sm font-semibold transition ${
                   inputType === 'link'
                     ? 'border-blue-600 bg-blue-50/80 text-blue-700 shadow-sm'
                     : 'border-gray-200 hover:border-gray-300 text-gray-600 hover:bg-gray-50'
@@ -954,14 +955,14 @@ function UploadDocumentModal({ onClose, onSuccess, users }: UploadDocumentModalP
             <button
               type="button"
               onClick={onClose}
-              className="px-6 py-2 border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700 transition"
+              className="min-h-[44px] px-6 py-2 border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700 transition"
               disabled={loading}
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-300 disabled:cursor-not-allowed"
+              className="min-h-[44px] px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-300 disabled:cursor-not-allowed"
               disabled={loading}
             >
               {loading ? 'Uploading...' : 'Upload'}
@@ -1034,7 +1035,7 @@ function EditDocumentModal({ document, onClose, onSuccess, users }: EditDocument
           <h2 className="text-xl font-bold text-gray-900">Edit Document</h2>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600"
+            className="p-2.5 -m-2.5 text-gray-400 hover:text-gray-600"
             disabled={loading}
           >
             <X className="h-6 w-6" />
@@ -1173,14 +1174,14 @@ function EditDocumentModal({ document, onClose, onSuccess, users }: EditDocument
             <button
               type="button"
               onClick={onClose}
-              className="px-6 py-2 border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700 transition"
+              className="min-h-[44px] px-6 py-2 border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700 transition"
               disabled={loading}
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-300 disabled:cursor-not-allowed"
+              className="min-h-[44px] px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-300 disabled:cursor-not-allowed"
               disabled={loading}
             >
               {loading ? 'Updating...' : 'Update'}
@@ -1233,7 +1234,7 @@ function ShareDocumentModal({ document, users, onClose, onSuccess }: ShareDocume
           <h2 className="text-xl font-bold text-gray-900">Share Document</h2>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600"
+            className="p-2.5 -m-2.5 text-gray-400 hover:text-gray-600"
             disabled={loading}
           >
             <X className="h-6 w-6" />
@@ -1285,14 +1286,14 @@ function ShareDocumentModal({ document, users, onClose, onSuccess }: ShareDocume
             <button
               type="button"
               onClick={onClose}
-              className="px-6 py-2 border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700 transition"
+              className="min-h-[44px] px-6 py-2 border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700 transition"
               disabled={loading}
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-300 disabled:cursor-not-allowed"
+              className="min-h-[44px] px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-300 disabled:cursor-not-allowed"
               disabled={loading}
             >
               {loading ? 'Saving...' : 'Save'}

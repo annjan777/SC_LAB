@@ -277,7 +277,6 @@ app.use('/api/admin/leave-requests', createCrudRouter({
   updatePermission: 'approve_leaves',
   deletePermission: 'approve_leaves'
 }));
-app.use('/api/admin/repository', repositoryRoutes);
 
 // CRUD routes for standard entities.
 // Permission names below map to the rows seeded into the `permissions` table
