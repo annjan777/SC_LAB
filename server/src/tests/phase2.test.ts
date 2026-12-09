@@ -150,7 +150,7 @@ async function main() {
     server.close();
     for (const id of created) {
       await query('DELETE FROM purchase_requests WHERE requested_by = $1', [id]).catch(() => {});
-      await query('DELETE FROM audit_logs WHERE user_id = $1', [id]).catch(() => {});
+      await query('DELETE FROM audit_logs WHERE performed_by = $1', [id]).catch(() => {});
       await query('DELETE FROM user_profiles WHERE id = $1', [id]).catch(() => {});
       await query('DELETE FROM users WHERE id = $1', [id]).catch(() => {});
     }

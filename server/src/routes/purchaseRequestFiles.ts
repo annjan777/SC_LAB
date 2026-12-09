@@ -109,7 +109,7 @@ router.get('/request/:requestId', authenticate, async (req: Request, res: Respon
     const r = await query(
       `SELECT f.*, up.full_name AS uploader_name FROM purchase_request_files f
        LEFT JOIN user_profiles up ON up.id = f.uploaded_by
-       WHERE f.purchase_request_id = $1 ORDER BY f.created_at`,
+       WHERE f.purchase_request_id = $1 ORDER BY f.created_at, f.original_name`,
       [pr.id]
     );
     res.json(r.rows.map((f) => toResponse(f, req.user!)));
