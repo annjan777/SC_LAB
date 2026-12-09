@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import PersonSelect from '../../components/PersonSelect';
 import { api } from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { Calendar, Check, X, AlertCircle, Plus, Edit2, Trash2, Clock, CheckCircle2, XCircle } from 'lucide-react';
@@ -278,12 +279,9 @@ export default function AdminLeavesPage() {
       >
         {canApprove && (
           <div className="w-full sm:w-48">
-            <Select aria-label="Member" value={filters.user} onChange={(e) => setFilters((prev) => ({ ...prev, user: e.target.value }))}>
-              <option value="">All members</option>
-              {Array.from(new Set(requests.map((r) => r.user_profiles?.full_name))).filter(Boolean).map((user) => (
-                <option key={user} value={user}>{user}</option>
-              ))}
-            </Select>
+            <PersonSelect ariaLabel="Member" value={filters.user} onChange={(v) => setFilters((prev) => ({ ...prev, user: v }))}
+              emptyOption="All members"
+              options={Array.from(new Set(requests.map((r) => r.user_profiles?.full_name))).filter((n): n is string => !!n).map((n) => ({ value: n, label: n }))} />
           </div>
         )}
         <div className="w-full sm:w-44">

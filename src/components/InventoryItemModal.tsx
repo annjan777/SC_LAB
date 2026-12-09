@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import PersonSelect from './PersonSelect';
 import {
   X,
   Package,
@@ -490,18 +491,13 @@ export default function InventoryItemModal({
                     Custodian / Borrower
                   </span>
                 </label>
-                <select
+                <PersonSelect
                   value={assignedToUserId}
-                  onChange={(e) => setAssignedToUserId(e.target.value)}
-                  className="sc-field"
-                >
-                  <option value="">Unassigned (In Lab Stock)</option>
-                  {users.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.full_name} ({u.email})
-                    </option>
-                  ))}
-                </select>
+                  onChange={setAssignedToUserId}
+                  emptyOption="Unassigned (In Lab Stock)"
+                  searchPlaceholder="Search by name or email…"
+                  options={users.map((u) => ({ value: u.id, label: u.full_name, detail: u.email }))}
+                />
               </div>
 
               {/* Expiry Date */}

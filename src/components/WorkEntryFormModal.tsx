@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import PersonSelect from './PersonSelect';
 import { X, Plus, Trash2, User, UserCheck, Flame } from 'lucide-react';
 import ProjectCombobox from './ProjectCombobox';
 import { api } from '../lib/api';
@@ -316,22 +317,16 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess, initial
                     <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
                       Assign To <span className="text-red-500">*</span>
                     </label>
-                    <select
+                    <PersonSelect
                       required
                       value={assignedToUserId}
-                      onChange={(e) => setAssignedToUserId(e.target.value)}
-                      className="sc-field"
-                    >
-                      <option value="">Select Member</option>
-                      {assignableUsers.map((u) => {
+                      onChange={setAssignedToUserId}
+                      placeholder="Select Member"
+                      options={assignableUsers.map((u) => {
                         const roleTag = u.user_role === 'super_admin' ? 'Super Admin' : u.user_role === 'admin' ? 'Admin' : 'User';
-                        return (
-                          <option key={u.id} value={u.id}>
-                            {u.full_name} ({roleTag}{u.department ? ` - ${u.department}` : ''})
-                          </option>
-                        );
+                        return { value: u.id, label: u.full_name, detail: `${roleTag}${u.department ? ` · ${u.department}` : ''}` };
                       })}
-                    </select>
+                    />
                   </div>
 
                   <div>
@@ -363,19 +358,13 @@ export default function WorkEntryFormModal({ isOpen, onClose, onSuccess, initial
                     <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
                       Assigned By (Supervisor Name) <span className="text-red-500">*</span>
                     </label>
-                    <select
+                    <PersonSelect
                       value={showCustomSupervisor ? 'others' : (users.find(u => u.full_name === formData.assigned_by)?.id || '')}
-                      onChange={(e) => handleAssignedByChange(e.target.value)}
-                      className="sc-field"
-                    >
-                      <option value="">Select Supervisor</option>
-                      {users.map((user) => (
-                        <option key={user.id} value={user.id}>
-                          {user.full_name}
-                        </option>
-                      ))}
-                      <option value="others">Others</option>
-                    </select>
+                      onChange={handleAssignedByChange}
+                      placeholder="Select Supervisor"
+                      options={users.map((user) => ({ value: user.id, label: user.full_name }))}
+                      extraOptions={[{ value: 'others', label: 'Others (Not in the list)' }]}
+                    />
                     {showCustomSupervisor && (
                       <input
                         type="text"

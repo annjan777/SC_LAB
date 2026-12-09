@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import PersonSelect from './PersonSelect';
 import { api } from '../lib/api';
 import { X, Upload, Image as ImageIcon, Loader } from 'lucide-react';
 
@@ -376,18 +377,13 @@ export default function FacilityFormModal({ facility, onClose, onSuccess }: Faci
                 <label htmlFor="fac-field-12" className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
                   Managed By
                 </label>
-                <select id="fac-field-12"
+                <PersonSelect id="fac-field-12"
                   value={formData.assigned_to_user_id}
-                  onChange={(e) => setFormData({ ...formData, assigned_to_user_id: e.target.value })}
-                  className="sc-field"
-                >
-                  <option value="">Unassigned</option>
-                  {users.map((user) => (
-                    <option key={user.id} value={user.id}>
-                      {user.full_name} ({user.email})
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => setFormData({ ...formData, assigned_to_user_id: v })}
+                  emptyOption="Unassigned"
+                  searchPlaceholder="Search by name or email…"
+                  options={users.map((user) => ({ value: user.id, label: user.full_name, detail: user.email }))}
+                />
               </div>
             </div>
 

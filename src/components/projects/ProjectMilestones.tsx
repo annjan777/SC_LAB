@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import PersonSelect from '../PersonSelect';
 import { AlertTriangle, Edit2, History, Plus, Trash2, X } from 'lucide-react';
 import { api } from '../../lib/api';
 import { ProjectMilestone, ProjectMilestoneStatus } from '../../types/project';
@@ -254,10 +255,8 @@ function MilestoneForm({ projectId, milestone, today, onClose, onSaved }: {
           </div>
           <div>
             <label className={label} htmlFor="pm-resp">Responsible person</label>
-            <select id="pm-resp" value={f.responsible_user_id} onChange={(e) => setF({ ...f, responsible_user_id: e.target.value })} className={input}>
-              <option value="">— Not assigned —</option>
-              {users.map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
-            </select>
+            <PersonSelect id="pm-resp" className={input} value={f.responsible_user_id} onChange={(v) => setF({ ...f, responsible_user_id: v })}
+              emptyOption="— Not assigned —" options={users.map((u) => ({ value: u.id, label: u.full_name }))} />
           </div>
           <div>
             <label className={label} htmlFor="pm-priority">Priority</label>

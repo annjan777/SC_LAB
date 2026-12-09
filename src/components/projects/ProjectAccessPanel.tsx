@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import PersonSelect from '../PersonSelect';
 import { Info, Trash2, UserPlus } from 'lucide-react';
 import { api } from '../../lib/api';
 import { Button } from '../ui';
@@ -89,11 +90,11 @@ export default function ProjectAccessPanel({ projectId, onSaved }: { projectId: 
           <p className="text-xs text-gray-500 dark:text-slate-400">Mapped members see this project in My Projects. Global permissions from Settings still apply.</p>
         </div>
         <div className="flex items-center gap-2">
-          <select value={adding} onChange={(e) => setAdding(e.target.value)} aria-label="Add a lab member"
-            className="px-2 py-1.5 text-sm rounded-md border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-800 dark:text-slate-100 max-w-[220px]">
-            <option value="">Add a lab member…</option>
-            {available.map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
-          </select>
+          <div className="w-[220px]">
+            <PersonSelect value={adding} onChange={setAdding} ariaLabel="Add a lab member" placeholder="Add a lab member…"
+              options={available.map((u) => ({ value: u.id, label: u.full_name }))}
+              className="w-full px-2 py-1.5 text-sm rounded-md border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-800 dark:text-slate-100" />
+          </div>
           <Button size="sm" variant="outline" onClick={add} disabled={!adding} leftIcon={<UserPlus className="w-3.5 h-3.5" />}>Add</Button>
         </div>
       </div>

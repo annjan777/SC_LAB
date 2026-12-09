@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import PersonSelect from './PersonSelect';
 import {
   X,
   UserCheck,
@@ -143,19 +144,14 @@ export default function EquipmentAssignModal({
             <label className="block text-xs font-semibold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
               Assign To User <span className="text-red-500">*</span>
             </label>
-            <select
+            <PersonSelect
               required
               value={assignedToUserId}
-              onChange={(e) => setAssignedToUserId(e.target.value)}
-              className="sc-field"
-            >
-              <option value="">Select a user / recipient...</option>
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.full_name} ({u.email})
-                </option>
-              ))}
-            </select>
+              onChange={setAssignedToUserId}
+              placeholder="Select a user / recipient..."
+              searchPlaceholder="Search by name or email…"
+              options={users.map((u) => ({ value: u.id, label: u.full_name, detail: u.email }))}
+            />
           </div>
 
           {/* Quantity */}

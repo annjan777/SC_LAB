@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import PersonSelect from './PersonSelect';
 import {
   X,
   Users,
@@ -834,20 +835,17 @@ export default function ProjectFormModal({
 
               {/* Add Lab Member Dropdown */}
               <div className="flex gap-2">
-                <select
-                  value={selectedLabUserId}
-                  onChange={(e) => handleAddLabMember(e.target.value)}
-                  className="flex-1 px-3 py-2 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg text-sm text-gray-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                >
-                  <option value="">-- Select SCLAB Lab Member to add --</option>
-                  {allLabUsers
-                    .filter((u) => !teamMembers.some((m) => m.id === u.id))
-                    .map((user) => (
-                      <option key={user.id} value={user.id}>
-                        {user.full_name} ({user.email}) {user.department ? `• ${user.department}` : ''}
-                      </option>
-                    ))}
-                </select>
+                <div className="flex-1">
+                  <PersonSelect
+                    value={selectedLabUserId}
+                    onChange={handleAddLabMember}
+                    placeholder="Select SCLAB lab member to add"
+                    searchPlaceholder="Search by name, email or department…"
+                    options={allLabUsers
+                      .filter((u) => !teamMembers.some((m) => m.id === u.id))
+                      .map((user) => ({ value: user.id, label: user.full_name, detail: [user.email, user.department].filter(Boolean).join(' · ') }))}
+                  />
+                </div>
               </div>
 
               {/* External Member Form (toggleable) */}

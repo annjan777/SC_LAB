@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import PersonSelect from './PersonSelect';
 import { X, Plus, Trash2, Flame, AlertTriangle, ShieldCheck } from 'lucide-react';
 import ProjectCombobox from './ProjectCombobox';
 import { api } from '../lib/api';
@@ -316,19 +317,13 @@ export default function EditWorkEntryModal({ isOpen, onClose, workId, onSuccess 
                 <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
                   Assigned By (Supervisor Name)
                 </label>
-                <select
+                <PersonSelect
                   value={showCustomSupervisor ? 'others' : (users.find(u => u.full_name === formData.assigned_by)?.id || '')}
-                  onChange={(e) => handleAssignedByChange(e.target.value)}
-                  className="sc-field"
-                >
-                  <option value="">Select Supervisor</option>
-                  {users.map((user) => (
-                    <option key={user.id} value={user.id}>
-                      {user.full_name}
-                    </option>
-                  ))}
-                  <option value="others">Others</option>
-                </select>
+                  onChange={handleAssignedByChange}
+                  placeholder="Select Supervisor"
+                  options={users.map((user) => ({ value: user.id, label: user.full_name }))}
+                  extraOptions={[{ value: 'others', label: 'Others (Not in the list)' }]}
+                />
                 {showCustomSupervisor && (
                   <input
                     type="text"
