@@ -196,6 +196,9 @@ export default function AdminLeavesPage() {
   };
 
   const canApprove = hasPermission('approve_leaves');
+  // Mirrors the server rule: members book casual leave from tomorrow (India date); approvers are exempt.
+  const tomorrowIST = new Date(Date.now() + (5.5 + 24) * 3600_000).toISOString().slice(0, 10);
+  const casualNeedsNotice = formData.leave_type === 'casual' && !canApprove;
   const ownEndpoint = hasPermission('view_leaves') ? '/api/admin/leave-requests' : '/api/leave-requests';
   const fmtDate = (d: string) => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -403,9 +406,16 @@ export default function AdminLeavesPage() {
             <option value="academic">Academic leave</option>
           </Select>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input label="From *" type="date" required value={formData.from_date} onChange={(e) => setFormData({ ...formData, from_date: e.target.value })} />
-            <Input label="To *" type="date" required value={formData.to_date} onChange={(e) => setFormData({ ...formData, to_date: e.target.value })} />
+            <Input label="From *" type="date" required value={formData.from_date} onChange={(e) => setFormData({ ...formData, from_date: e.target.value })}
+              min={casualNeedsNotice ? tomorrowIST : undefined} />
+            <Input label="To *" type="date" required value={formData.to_date} onChange={(e) => setFormData({ ...formData, to_date: e.target.value })}
+              min={formData.from_date || (casualNeedsNotice ? tomorrowIST : undefined)} />
           </div>
+          {casualNeedsNotice && (
+            <p className="text-xs text-gray-600 dark:text-slate-400">
+              Casual leave must be applied for at least one day before it starts. For a sudden absence, ask an admin to record it.
+            </p>
+          )}
           <Textarea label="Reason *" required value={formData.reason} onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
             rows={3} placeholder="Reason for your leave…" />
         </form>

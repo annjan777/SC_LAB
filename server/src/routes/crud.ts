@@ -74,7 +74,7 @@ function nonNegativeNumber(v: any): boolean {
 }
 
 // Field-level validation shared by create and update. Returns an error message or null.
-async function validateEntity(table: string, fields: Record<string, any>, existing: any | null, userId: string): Promise<string | null> {
+async function validateEntity(table: string, fields: Record<string, any>, existing: any | null, userId: string, canOverrideLeaveRules = false): Promise<string | null> {
   if (table === 'purchase_requests') {
     if (fields.quantity !== undefined) {
       const q = Number(fields.quantity);
@@ -100,6 +100,16 @@ async function validateEntity(table: string, fields: Record<string, any>, existi
     const toS = toD instanceof Date ? toD.toISOString().slice(0, 10) : toD;
     if (fields.from_date !== undefined && !isValidDateString(fromS)) return 'From date is not a valid date (use YYYY-MM-DD)';
     if (fields.to_date !== undefined && !isValidDateString(toS)) return 'To date is not a valid date (use YYYY-MM-DD)';
+    // Casual leave is planned: members apply at least one day before it starts (India date).
+    // Admins who approve leave can still record a late one, e.g. an emergency.
+    const leaveType = String(fields.leave_type ?? existing?.leave_type ?? '').toLowerCase();
+    const datesOrTypeChanged = fields.from_date !== undefined || fields.leave_type !== undefined;
+    if (leaveType === 'casual' && datesOrTypeChanged && !canOverrideLeaveRules && fromS) {
+      const tomorrowIST = new Date(Date.now() + (5.5 + 24) * 3600_000).toISOString().slice(0, 10);
+      if (String(fromS).slice(0, 10) < tomorrowIST) {
+        return 'Casual leave must be applied for at least one day before it starts. For a sudden absence, ask an admin to record it.';
+      }
+    }
     if (fromS && toS) {
       if (String(toS).slice(0, 10) < String(fromS).slice(0, 10)) return 'To date cannot be earlier than from date';
       const owner = existing?.requested_by || userId;
@@ -377,12 +387,12 @@ export function createCrudRouter(opts: CrudOptions) {
         // Serialise one person's leave submissions so two parallel requests cannot both pass the overlap check.
         result = await transaction(async (client) => {
           await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [String(fields.requested_by)]);
-          const err = await validateEntity(table, fields, null, req.user!.id);
+          const err = await validateEntity(table, fields, null, req.user!.id, hasPerm(req, 'approve_leaves'));
           if (err) throw new HttpError(400, err);
           return client.query(insertSql, values);
         });
       } else {
-        const entityError = await validateEntity(table, fields, null, req.user!.id);
+        const entityError = await validateEntity(table, fields, null, req.user!.id, hasPerm(req, 'approve_leaves'));
         if (entityError) return res.status(400).json({ error: entityError });
         result = await query(insertSql, values);
       }
@@ -486,7 +496,7 @@ export function createCrudRouter(opts: CrudOptions) {
       const updateColumns = await tableColumns(table);
       const unknownKeys = Object.keys(fields).filter(k => !updateColumns.has(k));
       if (unknownKeys.length) return res.status(400).json({ error: `Unknown field: ${unknownKeys.join(', ')}` });
-      const updateError = await validateEntity(table, fields, existing.rows[0], req.user!.id);
+      const updateError = await validateEntity(table, fields, existing.rows[0], req.user!.id, hasPerm(req, 'approve_leaves'));
       if (updateError) return res.status(400).json({ error: updateError });
 
       const rawKeys = Object.keys(fields);
