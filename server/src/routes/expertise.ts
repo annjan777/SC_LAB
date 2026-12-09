@@ -67,6 +67,27 @@ function expertiseRoutes(type: ExpertiseType) {
   return r;
 }
 
+// GET /api/expertise/all → { [userId]: { skills, software, equipment, processes } } (names only).
+// One call for list pages instead of 4 requests per user, which queued up on the 1-core server.
+router.get('/all', authenticate, async (_req: Request, res: Response) => {
+  try {
+    const types = Object.keys(EXPERTISE_TABLES) as ExpertiseType[];
+    const results = await Promise.all(
+      types.map((t) => query(`SELECT user_id, ${EXPERTISE_TABLES[t].nameCol} AS name FROM ${EXPERTISE_TABLES[t].table}`))
+    );
+    const byUser: Record<string, Record<ExpertiseType, string[]>> = {};
+    types.forEach((t, i) => {
+      for (const row of results[i].rows) {
+        byUser[row.user_id] ??= { skills: [], software: [], equipment: [], processes: [] };
+        byUser[row.user_id][t].push(row.name);
+      }
+    });
+    res.json(byUser);
+  } catch (err: any) {
+    console.error(err); res.status(500).json({ error: 'Internal Server Error' });
+  }
+});
+
 // Mount sub-routes
 router.use('/skills', expertiseRoutes('skills'));
 router.use('/software', expertiseRoutes('software'));

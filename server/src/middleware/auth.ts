@@ -58,6 +58,10 @@ function isRevokedBySignOut(iat: number | undefined, sessionsRevokedAt: unknown)
 }
 
 export async function authenticate(req: Request, res: Response, next: NextFunction) {
+  // optionalAuthenticate (mounted on /api) already ran the same checks and only sets req.user when
+  // they all pass; repeating them cost 2 more DB queries on every API request.
+  if (req.user && req.user.auth_purpose !== 'password_reset') return next();
+
   const authHeader = req.headers.authorization;
   let token: string | undefined;
 

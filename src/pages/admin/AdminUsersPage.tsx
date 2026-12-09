@@ -159,27 +159,19 @@ export default function AdminUsersPage() {
 
   const fetchUsers = async () => {
     setLoading(true);
-    const { data, error } = await api.get('/api/users', { order: 'created_at', ascending: 'false' });
+    const [{ data, error }, { data: expertise }] = await Promise.all([
+      api.get('/api/users', { order: 'created_at', ascending: 'false' }),
+      api.get('/api/expertise/all'),
+    ]);
 
     if (data) {
-      const usersWithExpertise = await Promise.all(
-        data.map(async (user: UserProfile) => {
-          const [skillsData, softwareData, equipmentData, processesData] = await Promise.all([
-            api.get('/api/expertise/skills', { user_id: user.id }),
-            api.get('/api/expertise/software', { user_id: user.id }),
-            api.get('/api/expertise/equipment', { user_id: user.id }),
-            api.get('/api/expertise/processes', { user_id: user.id }),
-          ]);
-
-          return {
-            ...user,
-            skills: skillsData.data?.map((s: any) => s.skill_name) || [],
-            software: softwareData.data?.map((s: any) => s.software_name) || [],
-            equipment: equipmentData.data?.map((e: any) => e.equipment_name) || [],
-            processes: processesData.data?.map((p: any) => p.process_name) || [],
-          };
-        })
-      );
+      const usersWithExpertise = data.map((user: UserProfile) => ({
+        ...user,
+        skills: expertise?.[user.id]?.skills || [],
+        software: expertise?.[user.id]?.software || [],
+        equipment: expertise?.[user.id]?.equipment || [],
+        processes: expertise?.[user.id]?.processes || [],
+      }));
       setUsers(usersWithExpertise);
     }
     setLoading(false);

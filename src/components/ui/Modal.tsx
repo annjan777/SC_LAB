@@ -18,14 +18,18 @@ const WIDTH = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl'
 /** Dialog shell shared by every form and confirmation: header with close button, scrolling body, footer actions. */
 export function Modal({ open, onClose, title, subtitle, icon, size = 'md', footer, children }: ModalProps) {
   const panel = useRef<HTMLDivElement>(null);
+  // Callers pass a new onClose on every render; keep it in a ref so typing doesn't re-run the
+  // effect below, which moved focus off the text box after each character.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current(); };
     document.addEventListener('keydown', onKey);
     panel.current?.focus();
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return (
