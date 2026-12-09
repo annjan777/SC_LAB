@@ -85,6 +85,7 @@ async function main() {
   console.log('   NOTIFICATION EMAILS / DIGEST / LEAVE-BY-EMAIL    ');
   console.log('====================================================');
   await ensureNotificationsSchema();
+  const firstLogId = (await query('SELECT COALESCE(MAX(id), 0)::bigint AS id FROM email_log')).rows[0].id;
   await makeUser('super', 'super_admin');
   await makeUser('admin1', 'admin');
   await makeUser('admin2', 'admin');
@@ -244,8 +245,8 @@ async function main() {
   await query(`DELETE FROM assigned_works WHERE id = $1`, [work.id]);
   await query(`DELETE FROM purchase_requests WHERE id = $1`, [pr.id]);
   await query(`DELETE FROM leave_requests WHERE requested_by = ANY($1::uuid[])`, [ids]);
-  await query(`DELETE FROM email_log WHERE recipient_user_id = ANY($1::uuid[])`, [ids]);
-  await query(`DELETE FROM notifications WHERE user_id = ANY($1::uuid[])`, [ids]);
+  await query(`DELETE FROM email_log WHERE id > $1`, [firstLogId]);
+  await query(`DELETE FROM notifications WHERE user_id = ANY($1::uuid[]) OR related_entity_id = ANY($2::uuid[])`, [ids, [lr.id, lr2.id, pr.id]]);
   await query(`DELETE FROM audit_logs WHERE performed_by = ANY($1::uuid[])`, [ids]).catch(() => {});
   await query(`DELETE FROM users WHERE id = ANY($1::uuid[])`, [ids]);
 
