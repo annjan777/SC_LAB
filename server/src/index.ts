@@ -31,6 +31,7 @@ import backupRoutes from './routes/backup.js';
 import dailyTodoRoutes from './routes/dailyTodos.js';
 import projectRoutes from './routes/projects.js';
 import projectProgressRoutes from './routes/projectProgress.js';
+import purchaseRequestFileRoutes from './routes/purchaseRequestFiles.js';
 
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -143,6 +144,7 @@ app.use('/api/admin/backup', backupRoutes);
 app.use('/api/daily-todos', dailyTodoRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/project-progress', projectProgressRoutes);
+app.use('/api/purchase-request-files', purchaseRequestFileRoutes);
 
 // /api/admin/roles → CRUD on roles table
 const SYSTEM_ROLE_NAMES = ['admin', 'user'];
@@ -476,6 +478,7 @@ async function start() {
       await ensureOperationalSchema();
       await ensureSecuritySchema();
       await ensureProjectSchema();
+      await (await import('./scripts/ensurePhase2Schema.js')).ensurePhase2Schema();
       await initializeSuperAdmin();
       await ensureMcpSchema();
       break;

@@ -98,6 +98,8 @@ export const SC_LAB_RBAC_CONFIG: RbacConfig = {
         '/api/users/**',
         '/api/purchase-requests',
         '/api/purchase-requests/**',
+        '/api/purchase-request-files',
+        '/api/purchase-request-files/**',
         '/api/leave-requests',
         '/api/leave-requests/**',
         '/api/inventory/requests',
