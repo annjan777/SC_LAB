@@ -348,12 +348,13 @@ export default function UserDetailsModal({
                 <span className="truncate">{currentUser.full_name}</span>
                 <span
                   className={`text-[10px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded-full font-medium ${
-                    currentUser.user_role === 'admin'
+                    currentUser.user_role === 'admin' || currentUser.user_role === 'super_admin'
                       ? 'bg-purple-100 text-purple-800'
                       : 'bg-blue-100 text-blue-800'
                   }`}
                 >
-                  {currentUser.user_role === 'admin' ? 'Admin' : 'User'}
+                  {/* the server only sends super_admin to super admins */}
+                  {currentUser.user_role === 'super_admin' ? 'Super Admin' : currentUser.user_role === 'admin' ? 'Admin' : 'User'}
                 </span>
                 <span
                   className={`text-[10px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded-full font-medium ${

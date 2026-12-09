@@ -38,6 +38,7 @@ import { progressiveLoginLimiter } from './middleware/progressiveRateLimiter.js'
 import { xssSanitizer } from './middleware/xssSanitizer.js';
 import { mountMcp } from './mcp/index.js';
 import { ensureMcpSchema } from './mcp/store.js';
+import { maskSuperAdminForViewer, isSuperAdminName, viewerIsSuperAdmin } from './utils/superAdminMask.js';
 
 import fs from 'fs';
 import { query } from './config/database.js';
@@ -124,6 +125,7 @@ app.use('/api/auth/signup', authLimiter);
 
 // Apply optional auth & SETU-style RBAC policy enforcement across all /api routes
 app.use('/api', optionalAuthenticate, enforceRbac);
+app.use('/api', maskSuperAdminForViewer);
 
 // --- API Routes ---
 app.use('/api/auth', authRoutes);
@@ -153,14 +155,14 @@ const roleError = (res: express.Response, err: any) => {
 };
 const cleanRoleName = (name: any) => (typeof name === 'string' ? name.trim() : '');
 
-app.get('/api/admin/roles', authenticate, requirePermission('manage_roles'), async (_req, res) => {
+app.get('/api/admin/roles', authenticate, requirePermission('manage_roles'), async (req, res) => {
   try {
     const roles = await dbQuery(
       `SELECT r.*, (SELECT COUNT(*)::int FROM user_profiles up WHERE up.role_id = r.id) AS user_count
        FROM roles r ORDER BY r.created_at`
     );
     const rolesWithPermissions = await Promise.all(
-      roles.rows.map(async (role) => {
+      roles.rows.filter((r) => viewerIsSuperAdmin(req) || !isSuperAdminName(r.name)).map(async (role) => {
         const perms = await dbQuery(
           `SELECT p.* FROM permissions p
            JOIN role_permissions rp ON rp.permission_id = p.id
