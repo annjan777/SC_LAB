@@ -99,7 +99,7 @@ export const api = {
 // --- Auth API ---
 export const authApi = {
   login: (email: string, password: string) =>
-    api.post<{ token: string; user: any; profile: any; permissions: string[]; restricted?: boolean; skillStatus?: any }>(
+    api.post<{ token: string; user: any; profile: any; permissions: string[]; restricted?: boolean; skillStatus?: any; formPrompt?: { id: string; title: string } | null }>(
       '/api/auth/login',
       { email, password }
     ),
@@ -111,7 +111,7 @@ export const authApi = {
     ),
 
   getMe: () =>
-    api.get<{ user: any; profile: any; permissions: string[]; skillStatus?: any }>('/api/auth/me'),
+    api.get<{ user: any; profile: any; permissions: string[]; skillStatus?: any; formPrompt?: { id: string; title: string } | null }>('/api/auth/me'),
 
   changePassword: (password: string, currentPassword?: string, tokenOverride?: string) =>
     request('/api/auth/change-password', {

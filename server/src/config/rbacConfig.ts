@@ -124,6 +124,8 @@ export const SC_LAB_RBAC_CONFIG: RbacConfig = {
         '/api/repository/**',
         '/api/daily-todos',
         '/api/daily-todos/**',
+        '/api/forms',
+        '/api/forms/**',
         '/api/mcp',
         '/api/mcp/**',
       ],
