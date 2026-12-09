@@ -175,7 +175,7 @@ async function run() {
     const superRow = table.json.rows.find((r: any) => r.user_id === superAdmin.id);
     check('response table lists audience without the super admin', table.json.rows.length === 2 && !superRow, table.json.rows.map((r: any) => r.full_name));
     const csv = await call(admin.token, 'GET', `/admin/${formId}/csv`);
-    const lines = csv.text.replace(/^﻿/, '').split('\r\n');
+    const lines = csv.text.replace(/^\uFEFF/, '').split('\r\n');
     check('CSV has header with question titles', lines[0].includes('"Project name"') && lines[0].includes('"Rate the lab"'), lines[0]);
     check('CSV row holds answers', lines.some((l) => l.includes('"Forms a"') && l.includes('"Nano grid"') && l.includes('"SEM; AFM"') && l.includes('"report.pdf"')), lines);
     check('CSV neutralises formulas', csv.text.includes(`"'=HYPERLINK(""x"")"`));

@@ -2,7 +2,7 @@
  * Casual leave notice rule (needs the API running; PORT picks it, default 3001):
  * members apply for casual leave at least one day before it starts (India date); medical and academic
  * have no limit; approvers (approve_leaves) can record a late casual leave.
- * Seeds its own users (@leaverules.test) and removes their leave rows at the end.
+ * Seeds its own users (@leaverules.test) and removes them and their leave rows at the end.
  */
 import jwt from 'jsonwebtoken';
 import { query, pool } from '../config/database.js';
@@ -58,6 +58,10 @@ async function main() {
     check('approver: can record a casual leave starting today', adminLate.status === 201 || adminLate.status === 200, JSON.stringify(adminLate));
   } finally {
     await query('DELETE FROM leave_requests WHERE requested_by = ANY($1)', [[member.id, admin.id]]);
+    // the test people too, so they never show up in Manage Users (audit rows here are only this test's own)
+    await query('DELETE FROM audit_logs WHERE performed_by = ANY($1)', [[member.id, admin.id]]);
+    await query('DELETE FROM user_profiles WHERE id = ANY($1)', [[member.id, admin.id]]);
+    await query("DELETE FROM users WHERE email LIKE '%@leaverules.test'");
     await pool.end();
   }
   console.log(`Leave rules: ${passed} passed, ${failed} failed`);

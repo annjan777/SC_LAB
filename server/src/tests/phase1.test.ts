@@ -190,6 +190,17 @@ async function main() {
   // Cleanup through the API so the stored files go too
   const left = await query("SELECT id FROM repository_documents WHERE uploaded_by IN (SELECT id FROM user_profiles WHERE email LIKE '%@phase1.test')");
   for (const d of left.rows) await api(ad, 'DELETE', `/api/repository/${d.id}`);
+  // Remove the test people and the test role so they never show up in Manage Users. Audit rows keep their ids.
+  try {
+    // only this test's own actions: these accounts exist nowhere else
+    await query("DELETE FROM audit_logs WHERE performed_by IN (SELECT id FROM user_profiles WHERE email LIKE '%@phase1.test')");
+    await query("DELETE FROM user_profiles WHERE email LIKE '%@phase1.test'");
+    await query("DELETE FROM users WHERE email LIKE '%@phase1.test'");
+    await query("DELETE FROM roles WHERE description = 'phase1 test role'");
+  } catch (e: any) {
+    console.log(`(cleanup) could not delete test users, deactivating them instead: ${e.message}`);
+    await query("UPDATE user_profiles SET is_active = false WHERE email LIKE '%@phase1.test'");
+  }
 
   console.log(`\nPhase 1: ${passed} passed, ${failed} failed`);
   await pool.end();

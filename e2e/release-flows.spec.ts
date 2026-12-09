@@ -137,6 +137,7 @@ test('forms: admin builds a form, member gets the pop-up, skips with a reason, t
 });
 
 test('leave: member cannot pick today for casual leave; admin approves from the emailed link', async ({ page, context, browser }) => {
+  test.setTimeout(60_000); // sign-in, email queue and a second browser context; slow on a busy machine
   await sql('DELETE FROM leave_requests WHERE requested_by = $1', [USERS.priya.id]);
   const late = await api(USERS.priya, 'POST', '/leave-requests', { leave_type: 'casual', from_date: istDay(0), to_date: istDay(0), reason: 'x' });
   expect(late.status).toBe(400);

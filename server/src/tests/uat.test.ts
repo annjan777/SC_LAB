@@ -403,8 +403,9 @@ async function runUATSuite() {
       },
       body: JSON.stringify({
         leave_type: 'Casual Leave',
-        from_date: '2026-12-01',
-        to_date: '2026-12-02',
+        // casual leave must start at least a day ahead, so keep these in the future
+        from_date: new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10),
+        to_date: new Date(Date.now() + 31 * 86400_000).toISOString().slice(0, 10),
         reason: 'Attending symposium',
       }),
     });
