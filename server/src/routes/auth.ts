@@ -16,6 +16,7 @@ import {
   formatTime,
 } from '../middleware/progressiveRateLimiter.js';
 import { checkUserNeedsSkillReminder } from '../services/skillReminderService.js';
+import { getFormPrompt } from '../services/formService.js';
 
 function isValidPassword(password: string): boolean {
   return password.length >= 8 && /[a-z]/.test(password) && /[A-Z]/.test(password) && /[0-9]/.test(password);
@@ -124,6 +125,7 @@ router.post('/login', validateBody(loginSchema), async (req: Request, res: Respo
       profile,
       permissions,
       skillStatus,
+      formPrompt: await getFormPrompt(user.id),
     });
   } catch (err: any) {
     console.error('Login error:', err);
@@ -200,6 +202,7 @@ router.get('/me', authenticate, async (req: Request, res: Response) => {
       profile,
       permissions: permResult.rows.map((r: any) => r.permission_name),
       skillStatus,
+      formPrompt: await getFormPrompt(req.user!.id),
     });
   } catch (err: any) {
     res.status(500).json({ error: 'Internal server error' });
