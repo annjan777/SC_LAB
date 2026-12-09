@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { query } from '../config/database.js';
 import { authenticate, requirePermission } from '../middleware/auth.js';
+import { isSuperAdminName, viewerIsSuperAdmin } from '../utils/superAdminMask.js';
 
 const router = Router();
 
@@ -10,10 +11,10 @@ const router = Router();
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // --- ROLES ---
-router.get('/roles', authenticate, requirePermission('manage_roles', 'manage_settings'), async (_req: Request, res: Response) => {
+router.get('/roles', authenticate, requirePermission('manage_roles', 'manage_settings'), async (req: Request, res: Response) => {
   try {
     const result = await query('SELECT * FROM roles ORDER BY created_at');
-    res.json(result.rows);
+    res.json(result.rows.filter((r: any) => viewerIsSuperAdmin(req) || !isSuperAdminName(r.name)));
   } catch (err: any) { console.error(err); res.status(500).json({ error: 'Internal Server Error' }); }
 });
 

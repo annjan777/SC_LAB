@@ -253,6 +253,7 @@ router.post('/upload', authenticate, upload.single('file'), async (req: Request,
     }
 
     if (rawLink && !isValidSafeUrl(rawLink)) {
+      discardUpload();
       return res.status(400).json({ error: 'Invalid URL. Only HTTP and HTTPS protocols to public destinations are allowed.' });
     }
 
@@ -327,6 +328,7 @@ router.post('/upload', authenticate, upload.single('file'), async (req: Request,
     });
     res.status(201).json(mapDocumentForResponse(created, req.user!));
   } catch (err: any) {
+    if (req.file) fs.unlink(path.join(DOCUMENTS_DIR, req.file.filename), () => {});
     console.error(err); res.status(500).json({ error: 'Internal Server Error' });
   }
 });
