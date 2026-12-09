@@ -122,6 +122,8 @@ export const SC_LAB_RBAC_CONFIG: RbacConfig = {
         '/api/repository/**',
         '/api/daily-todos',
         '/api/daily-todos/**',
+        '/api/email-notifications',
+        '/api/email-notifications/**',
         '/api/mcp',
         '/api/mcp/**',
       ],

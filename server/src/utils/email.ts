@@ -10,6 +10,7 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 import nodemailer from 'nodemailer';
 import crypto from 'crypto';
+import { queueEmails } from '../services/emailNotificationService.js';
 
 export function getEmailConfig() {
   return {
@@ -211,9 +212,6 @@ export async function sendBroadcastEmails(
     return { sentCount: recipients.length, failCount: 0 };
   }
 
-  let sentCount = 0;
-  let failCount = 0;
-
   const escapedMessage = message
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -221,14 +219,8 @@ export async function sendBroadcastEmails(
     .replace(/"/g, '&quot;')
     .replace(/\n/g, '<br />');
 
-  const transporter = getTransporter();
-
-  // Send concurrently in small batches to preserve server throughput and avoid SMTP socket flooding
-  const BATCH_SIZE = 10;
-  for (let i = 0; i < recipients.length; i += BATCH_SIZE) {
-    const batch = recipients.slice(i, i + BATCH_SIZE);
-    await Promise.allSettled(
-      batch.map(async (recipient) => {
+  // Queued one per person (sent one at a time, logged, retried); people who turned broadcasts off are skipped.
+  const queued = await queueEmails('admin_broadcast', { userIds: recipients.map(r => r.id) }, (recipient) => {
         const recipientName = recipient.full_name || 'Member';
         const subject = `[${appName} Announcement] ${title}`;
 
@@ -277,25 +269,11 @@ Access portal: ${loginUrl}
           </div>
         `;
 
-        try {
-          await transporter.sendMail({
-            from: config.fromEmail,
-            to: recipient.email,
-            subject,
-            text,
-            html,
-          });
-          sentCount++;
-        } catch (err: any) {
-          console.error(`[BROADCAST EMAIL] Failed sending to ${recipient.email}:`, err.message);
-          failCount++;
-        }
-      })
-    );
-  }
+        return { subject, text, html };
+  });
 
-  console.log(`[BROADCAST EMAIL] Complete. Successfully sent: ${sentCount}, Failed: ${failCount}`);
-  return { sentCount, failCount };
+  console.log(`[BROADCAST EMAIL] Queued ${queued} of ${recipients.length} (the rest turned broadcasts off).`);
+  return { sentCount: queued, failCount: 0 };
 }
 
 export async function sendSkillReminderEmail(
@@ -371,18 +349,12 @@ ${config.appUrl}
   `;
 
   try {
-    const transporter = getTransporter();
-    await transporter.sendMail({
-      from: config.fromEmail,
-      to,
-      subject,
-      text,
-      html,
-    });
-    console.log(`[SKILL REMINDER EMAIL] Sent successfully to ${to}`);
+    // Queued (sent one at a time, logged, retried) and skipped if the person turned reminders off.
+    const queued = await queueEmails('reminders', { emails: [to] }, () => ({ subject, text, html }));
+    console.log(`[SKILL REMINDER EMAIL] ${queued ? 'Queued' : 'Turned off in settings'} for ${to}`);
     return { success: true };
   } catch (err: any) {
-    console.error(`[SKILL REMINDER EMAIL ERROR] Failed sending to ${to}:`, err.message);
+    console.error(`[SKILL REMINDER EMAIL ERROR] Failed queueing for ${to}:`, err.message);
     return { success: false, error: err.message };
   }
 }
@@ -476,18 +448,11 @@ ${appName} Inventory Team`;
   `;
 
   try {
-    const transporter = getTransporter();
-    await transporter.sendMail({
-      from: config.fromEmail,
-      to,
-      subject,
-      text,
-      html,
-    });
-    console.log(`[EQUIPMENT RETURN EMAIL] Sent successfully to ${to}`);
+    const queued = await queueEmails('reminders', { emails: [to] }, () => ({ subject, text, html }));
+    console.log(`[EQUIPMENT RETURN EMAIL] ${queued ? 'Queued' : 'Turned off in settings'} for ${to}`);
     return { success: true };
   } catch (err: any) {
-    console.error(`[EQUIPMENT RETURN EMAIL ERROR] Failed sending to ${to}:`, err.message);
+    console.error(`[EQUIPMENT RETURN EMAIL ERROR] Failed queueing for ${to}:`, err.message);
     return { success: false, error: err.message };
   }
 }

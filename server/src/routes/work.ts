@@ -4,6 +4,7 @@ import { query, transaction } from '../config/database.js';
 import { authenticate } from '../middleware/auth.js';
 import { sanitizeIdentifier } from '../utils/sqlSanitizer.js';
 import { notifyWorkComment } from '../services/workNotificationService.js';
+import { notifyWorkAssigned } from '../services/notificationEventsService.js';
 import { getProjectAccess } from '../services/projectAccess.js';
 
 /**
@@ -742,6 +743,7 @@ router.post('/', authenticate, async (req: Request, res: Response) => {
       return work;
     });
 
+    void notifyWorkAssigned(createdWork, currentUserId);
     res.status(201).json(createdWork);
   } catch (err: any) {
     console.error(err); res.status(500).json({ error: 'Internal Server Error' });
