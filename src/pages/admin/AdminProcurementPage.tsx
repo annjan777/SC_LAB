@@ -26,6 +26,7 @@ import {
   DetailRow,
 } from '../../components/ui';
 import ProcurementApproveModal from '../../components/ProcurementApproveModal';
+import { PurchaseRequestFilePicker, PurchaseRequestFileList, uploadPurchaseRequestFiles } from '../../components/PurchaseRequestFiles';
 
 interface PurchaseRequest {
   id: string;
@@ -84,6 +85,7 @@ export default function AdminProcurementPage() {
   const [success, setSuccess] = useState('');
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [newFiles, setNewFiles] = useState<File[]>([]);
   const [filters, setFilters] = useState({ search: '', user: '', date: '', sortBy: 'newest' });
   const [formData, setFormData] = useState({
     item_name: '',
@@ -149,7 +151,7 @@ export default function AdminProcurementPage() {
 
     try {
       const endpoint = hasPermission('view_procurement') ? '/api/admin/purchase-requests' : '/api/purchase-requests';
-      const { error: insertError } = await api.post(endpoint, {
+      const { data: created, error: insertError } = await api.post(endpoint, {
         ...formData,
         estimated_cost: parseFloat(formData.estimated_cost),
         status,
@@ -158,6 +160,12 @@ export default function AdminProcurementPage() {
 
       if (insertError) throw insertError;
 
+      // Files go up once the request exists; a failed upload keeps the request and says so.
+      if (newFiles.length && created?.id) {
+        const { error: fileError } = await uploadPurchaseRequestFiles(created.id, newFiles);
+        if (fileError) setError(`Request saved, but the files were not added: ${fileError.message}. Open the request to add them again.`);
+      }
+      setNewFiles([]);
       setSuccess(successMsg);
       setShowCreateForm(false);
       setFormData({
@@ -315,7 +323,7 @@ export default function AdminProcurementPage() {
     item_name: '', category: 'Chemicals', quantity: 1, purpose: '', estimated_cost: '', vendor_name: '', link: '',
     manufacturer_part_no: '', volume: '', duration_of_consumption: '', project_code: '',
   };
-  const closeCreate = () => { setShowCreateForm(false); setFormData(emptyForm); };
+  const closeCreate = () => { setShowCreateForm(false); setFormData(emptyForm); setNewFiles([]); };
 
   const q = filters.search.toLowerCase();
   const filteredRequests = requests.filter((request) => {
@@ -499,6 +507,9 @@ export default function AdminProcurementPage() {
           <div className="sm:col-span-2">
             <Textarea label="Purpose *" required rows={3} value={formData.purpose} onChange={(e) => setFormData({ ...formData, purpose: e.target.value })} placeholder="What is it for?" />
           </div>
+          <div className="sm:col-span-2">
+            <PurchaseRequestFilePicker files={newFiles} onChange={setNewFiles} />
+          </div>
         </form>
       </Modal>
 
@@ -610,6 +621,8 @@ export default function AdminProcurementPage() {
                 <a href={selectedRequest.attachment_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">View attachment</a>
               ) : null} />
             </DetailSection>
+            <PurchaseRequestFileList requestId={selectedRequest.id}
+              canAdd={selectedRequest.requested_by === profile?.id || ['admin', 'super_admin'].includes(profile?.user_role || '') || hasPermission('manage_procurement')} />
           </div>
         )}
       </Modal>
