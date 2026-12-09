@@ -29,7 +29,8 @@ export default function ProtectedRoute({
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    // Remember where they were going (e.g. a link from an email) so sign-in returns them there.
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   }
 
   if (profile?.require_password_change && location.pathname !== '/change-password') {

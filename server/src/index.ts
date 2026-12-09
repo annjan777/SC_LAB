@@ -44,6 +44,7 @@ import { maskSuperAdminForViewer, isSuperAdminName, viewerIsSuperAdmin } from '.
 
 import fs from 'fs';
 import { query } from './config/database.js';
+import emailNotificationRoutes from './routes/emailNotifications.js';
 const app = express();
 
 
@@ -147,6 +148,7 @@ app.use('/api/projects', projectRoutes);
 app.use('/api/project-progress', projectProgressRoutes);
 app.use('/api/purchase-request-files', purchaseRequestFileRoutes);
 app.use('/api/forms', formRoutes);
+app.use('/api/email-notifications', emailNotificationRoutes);
 
 // /api/admin/roles → CRUD on roles table
 const SYSTEM_ROLE_NAMES = ['admin', 'user'];
@@ -462,6 +464,8 @@ import { ensureProjectSchema } from './scripts/projectMigrations.js';
 import { verifyEmailTransport } from './utils/email.js';
 import { startSkillReminderCron } from './services/skillReminderService.js';
 import { startEquipmentReturnReminderCron } from './services/equipmentReturnReminderService.js';
+import { ensureNotificationsSchema } from './scripts/ensureNotificationsSchema.js';
+import { startNotificationEmailJobs } from './services/weeklyDigestService.js';
 import { syncOverdueMilestones } from './routes/work.js';
 
 // A missed async error must never take the whole portal down (Express 4 does not catch rejected promises).
@@ -482,6 +486,7 @@ async function start() {
       await ensureProjectSchema();
       await (await import('./scripts/ensurePhase2Schema.js')).ensurePhase2Schema();
       await (await import('./scripts/ensureFormsSchema.js')).ensureFormsSchema();
+      await ensureNotificationsSchema();
       await initializeSuperAdmin();
       await ensureMcpSchema();
       break;
@@ -501,6 +506,7 @@ async function start() {
     console.log(`SC Lab Server running on port ${PORT}`);
     startSkillReminderCron();
     startEquipmentReturnReminderCron();
+    startNotificationEmailJobs();
 
     // Run initial overdue milestone check to automatically flag milestones past target date as delayed
     syncOverdueMilestones().catch(err => {

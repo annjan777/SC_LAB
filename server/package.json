@@ -17,6 +17,7 @@
     "test:phase1": "tsx src/tests/phase1.test.ts",
     "test:phase2": "tsx src/tests/phase2.test.ts",
     "test:forms": "tsx src/tests/forms.test.ts",
+    "test:notifications": "tsx src/tests/notifications.test.ts",
     "test:all": "npm run build && npm run test:sit && npm run test:uat && npm run test:e2e && npm run test:todos && npm run test:projects && npm run test:inventory && npm run test:facilities",
     "check:preprod": "tsx src/scripts/checkPreprod.ts",
     "generate:openapi": "tsx src/scripts/openapiGenerator.ts",

@@ -5,6 +5,7 @@ import { sanitizeIdentifier } from '../utils/sqlSanitizer.js';
 import { logAuditEvent } from '../services/auditLogger.js';
 import { createNotification } from '../services/notificationService.js';
 import { sendEquipmentReturnReminderEmail } from '../utils/email.js';
+import { onRequestSaved } from '../services/notificationEventsService.js';
 
 interface CrudOptions {
   table: string;
@@ -424,6 +425,7 @@ export function createCrudRouter(opts: CrudOptions) {
         entityId: newRow?.id,
         newValue: newRow,
       });
+      void onRequestSaved(table, newRow, null);
 
       res.status(201).json(newRow);
     } catch (err: any) {
@@ -559,6 +561,7 @@ export function createCrudRouter(opts: CrudOptions) {
         oldValue: existing.rows[0],
         newValue: updatedRow,
       });
+      void onRequestSaved(table, updatedRow, existing.rows[0]);
 
       res.json(updatedRow);
     } catch (err: any) {

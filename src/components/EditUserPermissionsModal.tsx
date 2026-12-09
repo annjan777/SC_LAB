@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { X, Save, Shield, User, Crown } from 'lucide-react';
 import { api } from '../lib/api';
 import type { Role, Permission, UserProfile } from '../lib/types';
+import NotificationEmailSettings from './NotificationEmailSettings';
 
 interface EditUserPermissionsModalProps {
   isOpen: boolean;
@@ -309,6 +310,8 @@ export default function EditUserPermissionsModal({
               ))}
             </div>
           </div>
+
+          <NotificationEmailSettings userId={user.id} mode="manage" />
         </div>
 
         <div className="p-6 border-t border-gray-200 flex items-center justify-between bg-gray-50">

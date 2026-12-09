@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { api, authApi } from '../lib/api';
 import { Save, Plus, X, User, Briefcase, Phone, Award, Lock, Eye, EyeOff, Code, Box, Cpu, Clock } from 'lucide-react';
 import AutocompleteInput from '../components/AutocompleteInput';
+import NotificationEmailSettings from '../components/NotificationEmailSettings';
 import { calculateTenure } from '../utils/tenureUtils';
 import { PageHeader, Button } from '../components/ui';
 
@@ -1101,6 +1102,8 @@ export default function ProfilePage() {
             )}
           </div>
         </div>
+
+        {profile?.id && <NotificationEmailSettings userId={profile.id} mode="own" />}
 
         <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800 p-5 sm:p-6 transition-colors">
           <div className="flex items-center justify-between mb-4">

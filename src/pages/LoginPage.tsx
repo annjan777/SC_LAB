@@ -47,7 +47,9 @@ export default function LoginPage() {
     } else if (!isProfileCompleted(result.profile)) {
       navigate('/complete-profile');
     } else {
-      navigate('/dashboard');
+      // Back to the page that sent them to sign in; only same-site paths.
+      const from = location.state?.from;
+      navigate(typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/dashboard');
     }
   };
 

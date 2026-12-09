@@ -8,6 +8,7 @@ import { sendTempPasswordEmail, generateTempPassword } from '../utils/email.js';
 import { sanitizeIdentifier } from '../utils/sqlSanitizer.js';
 import { createNotification } from '../services/notificationService.js';
 import { notifyWorkComment } from '../services/workNotificationService.js';
+import { decideLeaveRequest } from '../services/notificationEventsService.js';
 import { extractIndianPhone, validateEmail } from '../utils/userValidation.js';
 import { syncOverdueMilestones } from './work.js';
 
@@ -861,31 +862,9 @@ router.put('/leave-requests/:id/approve', authenticate, requirePermission('appro
     if (current.status !== 'pending') {
       return res.status(400).json({ error: `This leave request is already ${current.status}` });
     }
-    const result = await query(
-      `UPDATE leave_requests
-       SET status = 'approved', approved_by = $1, approved_at = now(), admin_remarks = NULL
-       WHERE id = $2 AND status = 'pending'
-       RETURNING *`,
-      [req.user!.id, req.params.id]
-    );
-    if (result.rows.length === 0) {
-      return res.status(409).json({ error: 'This request was already decided' });
-    }
-
-    if (result.rows[0]) {
-      const lr = result.rows[0];
-      await createNotification({
-        userId: lr.requested_by,
-        type: 'leave',
-        title: 'Leave Request Approved',
-        message: `Your leave request has been approved.`,
-        relatedEntityType: 'leave_requests',
-        relatedEntityId: lr.id,
-        actionUrl: `/leaves`
-      });
-    }
-
-    res.json(result.rows[0]);
+    const row = await decideLeaveRequest(req.params.id, req.user!.id, 'approve');
+    if (!row) return res.status(409).json({ error: 'This request was already decided' });
+    res.json(row);
   } catch (err: any) {
     console.error(err); res.status(500).json({ error: 'Internal Server Error' });
   }
@@ -898,31 +877,9 @@ router.put('/leave-requests/:id/reject', authenticate, requirePermission('approv
     if (current.status !== 'pending') {
       return res.status(400).json({ error: `This leave request is already ${current.status}` });
     }
-    const result = await query(
-      `UPDATE leave_requests
-       SET status = 'rejected', approved_by = $1, approved_at = now(), admin_remarks = $2
-       WHERE id = $3 AND status = 'pending'
-       RETURNING *`,
-      [req.user!.id, req.body.admin_remarks || null, req.params.id]
-    );
-    if (result.rows.length === 0) {
-      return res.status(409).json({ error: 'This request was already decided' });
-    }
-
-    if (result.rows[0]) {
-      const lr = result.rows[0];
-      await createNotification({
-        userId: lr.requested_by,
-        type: 'leave',
-        title: 'Leave Request Rejected',
-        message: `Your leave request was rejected.`,
-        relatedEntityType: 'leave_requests',
-        relatedEntityId: lr.id,
-        actionUrl: `/leaves`
-      });
-    }
-
-    res.json(result.rows[0]);
+    const row = await decideLeaveRequest(req.params.id, req.user!.id, 'reject', req.body.admin_remarks);
+    if (!row) return res.status(409).json({ error: 'This request was already decided' });
+    res.json(row);
   } catch (err: any) {
     console.error(err); res.status(500).json({ error: 'Internal Server Error' });
   }

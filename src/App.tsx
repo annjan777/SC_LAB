@@ -1,3 +1,19 @@
+            path="/forms/*"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <FormsPage />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/leave-decision"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <LeaveDecisionPage />
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
@@ -30,6 +46,7 @@ import AdminWorkOverviewPage from './pages/admin/AdminWorkOverviewPage';
 import ProjectProgressPage from './pages/admin/ProjectProgressPage';
 import AdminRepositoryPage from './pages/admin/AdminRepositoryPage';
 import FormsPage from './pages/FormsPage';
+import LeaveDecisionPage from './pages/LeaveDecisionPage';
 import { isProfileCompleted } from './utils/userValidation';
 
 function HomeRedirect() {
@@ -310,6 +327,11 @@ function App() {
               <ProtectedRoute>
                 <Layout>
                   <FormsPage />
+            path="/leave-decision"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <LeaveDecisionPage />
                 </Layout>
               </ProtectedRoute>
             }
