@@ -93,7 +93,7 @@ export default function AiConnectionsCard() {
       </div>
 
       <p className="text-gray-600 dark:text-slate-400 text-sm mb-4">
-        Let an AI assistant (Claude, ChatGPT, Copilot, Cursor and others) manage your work, to-dos, requests and bookings for you.
+        Let an AI assistant (Claude, ChatGPT, Copilot, Cursor and others) manage your work, to-dos, requests, bookings and forms for you.
         Add this address as a custom connector in your AI app and sign in with your SC Lab account when asked.
       </p>
 

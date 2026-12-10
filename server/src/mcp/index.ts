@@ -12,12 +12,15 @@ import { createGrant, issueToken, listGrants, revokeGrant, PAT_TTL_DAYS } from '
 
 const INSTRUCTIONS = `You are connected to SC Lab, the lab's work-management ERP, as the signed-in lab member.
 Use these tools to manage the member's own work: work items and milestones, progress updates, problems,
-daily to-dos, leave and purchase requests, inventory requests, facility and equipment bookings, project
-achievements and notifications. Read before you write (e.g. get_work_item before updating milestones),
+daily to-dos, leave and purchase requests, forms the lab asks them to fill, inventory requests, facility and
+equipment bookings, project achievements and notifications. Read before you write (e.g. get_work_item before updating milestones),
 confirm with the member before submitting requests or bookings on their behalf, and report the exact
 error text if SC Lab refuses an action. Dates are YYYY-MM-DD; booking times are ISO 8601 with a timezone.
 Work items: one piece of work = one work item. When the member lists several tasks or changes for it, add
-them as milestones of that single item (each with a target date), not as separate work items or description text.`;
+them as milestones of that single item (each with a target date), not as separate work items or description text.
+Roles: admins approve leave and purchase requests and manage the lab; everyone else is a lab member (role "user").
+Casual leave must be applied for at least one day before it starts; medical and academic leave have no notice rule.
+Forms: answer only with what the member tells you; questions that need a file upload must be done in the web app.`;
 
 /** Public base URL the AI apps reach this server on, e.g. https://erp.sclab.in */
 function publicBaseUrl(): URL {

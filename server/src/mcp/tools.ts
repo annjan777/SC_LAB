@@ -42,7 +42,9 @@ async function api(caller: Caller, method: string, path: string, opts: { body?: 
   try { data = text ? JSON.parse(text) : null; } catch { /* plain-text body */ }
   if (!res.ok) {
     const msg = (data && typeof data === 'object' && (data.error || data.message)) || `Request failed with HTTP ${res.status}`;
-    throw new ApiError(`${msg}${data?.details ? ` (${data.details})` : ''}`);
+    const fields = data?.fieldErrors && typeof data.fieldErrors === 'object'
+      ? ` Fix: ${Object.entries(data.fieldErrors).map(([k, v]) => `${k}: ${v}`).join('; ')}` : '';
+    throw new ApiError(`${msg}${data?.details ? ` (${data.details})` : ''}${fields}`);
   }
   return data;
 }
@@ -354,7 +356,8 @@ export function registerTools(server: McpServer) {
 
   tool('apply_for_leave', {
     title: 'Apply for leave',
-    description: 'Submits a leave request for admin approval.',
+    description: 'Submits a leave request for admin approval. Casual leave must start at least one day after today (India time); '
+      + 'for a same-day or past absence the member has to ask an admin to record it. Medical and academic leave have no notice rule.',
     inputSchema: {
       leave_type: z.enum(['casual', 'medical', 'academic']),
       from_date: date,
@@ -433,6 +436,46 @@ export function registerTools(server: McpServer) {
     if (!['draft', 'submitted'].includes(pr.status)) throw new Error(`This request is already ${pr.status} and can no longer be cancelled here`);
     return api(c, 'DELETE', `/api/purchase-requests/${a.purchase_request_id}`);
   });
+
+  tool('list_purchase_request_files', {
+    title: 'List files attached to a purchase request',
+    description: 'Lists the quotations, invoices and images attached to a purchase request. Files can only be added or removed in the web app.',
+    inputSchema: { purchase_request_id: id },
+    annotations: READ,
+  }, async (a, c) => api(c, 'GET', `/api/purchase-request-files/request/${a.purchase_request_id}`));
+
+  // ------------------------------------------------------------------ Forms
+
+  tool('list_my_forms', {
+    title: 'List my forms',
+    description: 'Lists forms the lab has asked the member to fill, with status to_fill, filled or skipped, and whether each is still open.',
+    inputSchema: {},
+    annotations: READ,
+  }, async (_a, c) => api(c, 'GET', '/api/forms/mine'));
+
+  tool('get_form', {
+    title: 'Open a form',
+    description: 'Shows a form\'s questions (id, type, title, required, options) and the member\'s own answers if already filled. '
+      + 'Read this before fill_form and ask the member for each answer; never make answers up.',
+    inputSchema: { form_id: id },
+    annotations: READ,
+  }, async (a, c) => api(c, 'GET', `/api/forms/${a.form_id}`));
+
+  tool('fill_form', {
+    title: 'Submit a form',
+    description: 'Submits the member\'s answers to a form, keyed by question id. Formats: short_text/long_text a string; '
+      + 'multiple_choice/dropdown one option string; checkboxes an array of option strings; date YYYY-MM-DD; time HH:MM; '
+      + 'number and linear_scale a number. Questions of type file must be answered in the web app. A form can be filled only once.',
+    inputSchema: { form_id: id, answers: z.record(z.any()).describe('{ "<question id>": answer }') },
+    annotations: WRITE,
+  }, async (a, c) => api(c, 'POST', `/api/forms/${a.form_id}/respond`, { body: { answers: a.answers } }));
+
+  tool('skip_form', {
+    title: 'Skip a form with a reason',
+    description: 'Declines a form with the member\'s reason (at least 3 characters). The form stays in their list and can still be filled later while open.',
+    inputSchema: { form_id: id, reason: z.string().min(3) },
+    annotations: WRITE,
+  }, async (a, c) => api(c, 'POST', `/api/forms/${a.form_id}/skip`, { body: { reason: a.reason } }));
 
   // ------------------------------------------------------------------ Inventory
 
@@ -619,7 +662,8 @@ export function registerTools(server: McpServer) {
 
   tool('list_lab_members', {
     title: 'List lab members',
-    description: 'Lists SC Lab members (id, name, email, role, designation, project) so their ids can be used for project teams, facility owners or inventory assignment.',
+    description: 'Lists SC Lab members (id, name, email, role, designation, project) so their ids can be used for project teams, facility owners or inventory assignment. '
+      + 'user_role is "admin" (approves leave and purchase requests and manages the lab) or "user" (lab member); designation is their position, e.g. Research Fellow.',
     inputSchema: { search: z.string().optional() },
     annotations: READ,
   }, async (a, c) => {
