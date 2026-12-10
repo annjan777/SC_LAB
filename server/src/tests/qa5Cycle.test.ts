@@ -565,6 +565,15 @@ async function main() {
   const bkp = await fetch(`${BASE}/admin/backup/export`, { headers: { Authorization: `Bearer ${SA}` } });
   const bkpBuf = Buffer.from(await bkp.arrayBuffer());
   rec('QA5-J-01', 'J', 'Super admin backup export returns a zip (database dump + uploads + manifest)', bkp.status === 200 && bkpBuf.subarray(0, 2).toString() === 'PK' && bkpBuf.includes(Buffer.from('database.dump')) && bkpBuf.includes(Buffer.from('manifest.json')), `HTTP ${bkp.status}; ${bkpBuf.length} bytes`);
+  const prep = await api('POST', '/admin/backup/export/prepare', SA, {});
+  const dlUrl = `${BASE.replace(/\/api$/, '')}${prep.data?.url}`;
+  const expDl = await fetch(dlUrl);
+  const dlBuf = Buffer.from(await expDl.arrayBuffer());
+  const dlRange = await fetch(dlUrl, { headers: { Range: 'bytes=0-1' } });
+  rec('QA5-J-02', 'J', 'Prepared export downloads as a plain file with its size and can resume (Range)', prep.status === 200 && expDl.status === 200 && dlBuf.subarray(0, 2).toString() === 'PK' && Number(expDl.headers.get('content-length')) === dlBuf.length && dlRange.status === 206 && (await dlRange.text()) === 'PK', `prepare ${prep.status}; download ${expDl.status} ${dlBuf.length} bytes; range ${dlRange.status}`);
+  const prepAdmin = await api('POST', '/admin/backup/export/prepare', T.A2, {});
+  const dlBad = await fetch(`${BASE.replace(/\/api$/, '')}/api/admin/backup/download/${'0'.repeat(64)}`);
+  rec('QA5-J-03', 'J', 'Only the super admin can prepare an export, and an unknown download link is refused', prepAdmin.status === 403 && dlBad.status === 404, `admin prepare ${prepAdmin.status}; bad link ${dlBad.status}`);
   const delProj = await api('DELETE', `/projects/${P1}`, T.M1);
   rec('QA5-B-28', 'B', 'Mapped member cannot delete the project', delProj.status === 403 || delProj.status === 404, sc(delProj));
   const assign = await api('POST', '/inventory/requests/assign', T.M1, { inventory_item_id: E1, assigned_to_user_id: M1.id, quantity: 1, is_returnable: false });

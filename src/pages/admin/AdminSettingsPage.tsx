@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Shield, Plus, Edit, Trash2, Users, X, Save, Download, Upload, AlertTriangle } from 'lucide-react';
-import { api, getStoredToken, setToken } from '../../lib/api';
+import { api, setToken } from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
 import type { Permission, RoleWithPermissions } from '../../lib/types';
 import {
@@ -172,25 +172,16 @@ export default function AdminSettingsPage() {
     setExporting(true);
     setExportError('');
     try {
-      const token = getStoredToken();
-      const res = await fetch('/api/admin/backup/export', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.error || `Export failed (HTTP ${res.status})`);
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
+      // The server builds the zip first, then the browser downloads it as a normal file,
+      // which shows progress and can resume if the connection drops.
+      const { data, error } = await api.post<{ url: string; filename: string }>('/api/admin/backup/export/prepare', {});
+      if (error || !data?.url) throw error || new Error('Export failed');
       const a = document.createElement('a');
-      const disposition = res.headers.get('Content-Disposition') || '';
-      const match = disposition.match(/filename="([^"]+)"/);
-      a.href = url;
-      a.download = match?.[1] || `sclab-backup-${new Date().toISOString()}.zip`;
+      a.href = data.url;
+      a.download = data.filename;
       document.body.appendChild(a);
       a.click();
       a.remove();
-      URL.revokeObjectURL(url);
     } catch (err: any) {
       setExportError(err.message || 'Export failed');
     } finally {

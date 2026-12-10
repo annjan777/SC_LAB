@@ -60,10 +60,10 @@ export function createBackupArchive(): Archiver {
   return archive;
 }
 
-/** Writes a full backup archive to disk (used for the automatic pre-import safety snapshot). */
-export async function saveBackupToDisk(): Promise<string> {
+/** Writes a full backup archive to disk (pre-import safety snapshot, or a prepared export download). */
+export async function saveBackupToDisk(prefix = 'pre-import'): Promise<string> {
   await fsp.mkdir(BACKUP_DIR, { recursive: true });
-  const filePath = path.join(BACKUP_DIR, `pre-import-${Date.now()}.zip`);
+  const filePath = path.join(BACKUP_DIR, `${prefix}-${Date.now()}.zip`);
   const archive = createBackupArchive();
 
   await new Promise<void>((resolve, reject) => {

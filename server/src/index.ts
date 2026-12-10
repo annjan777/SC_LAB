@@ -27,7 +27,7 @@ import settingsRoutes from './routes/settings.js';
 import dashboardRoutes from './routes/dashboard.js';
 import adminRoutes from './routes/admin.js';
 import workRoutes from './routes/work.js';
-import backupRoutes from './routes/backup.js';
+import backupRoutes, { downloadPreparedBackup } from './routes/backup.js';
 import dailyTodoRoutes from './routes/dailyTodos.js';
 import projectRoutes from './routes/projects.js';
 import projectProgressRoutes from './routes/projectProgress.js';
@@ -125,6 +125,9 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 app.use('/api/auth/login', progressiveLoginLimiter);
 app.use('/api/auth/forgot-password', authLimiter);
 app.use('/api/auth/signup', authLimiter);
+
+// Prepared backup downloads carry their own one-off token (see routes/backup.ts), so they sit ahead of the gateway.
+app.get('/api/admin/backup/download/:token', downloadPreparedBackup);
 
 // Apply optional auth & SETU-style RBAC policy enforcement across all /api routes
 app.use('/api', optionalAuthenticate, enforceRbac);
