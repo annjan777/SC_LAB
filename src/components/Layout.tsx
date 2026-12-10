@@ -210,7 +210,7 @@ export default function Layout({ children }: LayoutProps) {
 
       {/* Main Container */}
       <div className="lg:ml-64">
-        <header className="hidden lg:flex items-center justify-end h-[70px] min-h-[70px] max-h-[70px] box-border bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-800 px-6 sm:px-8 sticky top-0 z-30 gap-3 transition-colors">
+        <header className="hidden lg:flex items-center justify-end h-[70px] min-h-[70px] max-h-[70px] box-border bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-800 px-6 sm:px-8 sticky top-0 z-[45] gap-3 transition-colors">
           <ThemeToggle />
           <NotificationBell />
         </header>
